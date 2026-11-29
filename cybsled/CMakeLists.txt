@@ -69,12 +69,18 @@ function(s21_cpu_unit N base variant)
   if(APPLE)   # macOS / iOS (docs/APPLE.md): Apple's ld -r, and nmedit -s in place of objcopy (Mach-O symbols carry a leading '_')
     string(REGEX REPLACE "([^\n]+)" "_\\1" syms_apple "${syms}")
     file(WRITE ${keep}.apple "${syms_apple}")
+    # -fno-common (gcc's default since 10, not Apple clang's): the runtime's tentative definitions (R, the register file,
+    # ...) must be real ones in each unit, or they stay common -- one copy SHARED by the two CPUs -- since nmedit
+    # cannot make a common symbol private
+    target_compile_options(${lib} PRIVATE -fno-common)
     set(S21_LOCALISE nmedit -s ${keep}.apple ${out}.raw -o ${out})
+    set(S21_LD_R -r)
   else()
     set(S21_LOCALISE ${S21_OBJCOPY} --keep-global-symbols=${keep} ${out}.raw ${out})
+    set(S21_LD_R -r)
   endif()
   add_custom_command(OUTPUT ${out}
-    COMMAND ${S21_LD} -r -o ${out}.raw $<TARGET_OBJECTS:${lib}>
+    COMMAND ${S21_LD} ${S21_LD_R} -o ${out}.raw $<TARGET_OBJECTS:${lib}>
     COMMAND ${S21_LOCALISE}
     COMMAND ${CMAKE_COMMAND} -E remove ${out}.raw
     DEPENDS ${lib} $<TARGET_OBJECTS:${lib}> ${keep}

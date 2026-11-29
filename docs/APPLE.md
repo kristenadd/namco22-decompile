@@ -62,8 +62,7 @@ on Linux, e.g. `cd raverace && ../build-mac/raverace/rr extracted --window 2`.
 
 | Game | macOS (Apple Silicon) |
 |---|---|
-| Prop Cycle, Rave Racer, Tokyo Wars, Dirt Dash, Armadillo Racing, Time Crisis, Ace Driver, Cyber Commando, Ridge Racer 2, Time Crisis 2, Crisis Zone, Angler King | build and run (attract mode checked) |
-| Cyber Sled | builds; the slave 68000 stops at frame 58 (`jump to 0x00000000` at 0x36FE): under investigation |
+| All 13: Prop Cycle, Rave Racer, Tokyo Wars, Dirt Dash, Armadillo Racing, Time Crisis, Ace Driver, Cyber Commando, Ridge Racer 2, Cyber Sled, Time Crisis 2, Crisis Zone, Angler King | build and run (attract mode checked in a window; Rave Racer also as an installed .app) |
 
 ## iOS and iPadOS
 
@@ -124,7 +123,8 @@ targets iOS); gcc builds are unchanged:
 Smaller fixes: a `const` in a function-pointer table (`raverace/src/rd/rd_b3.c`), File > Restart finding the program
 with `_NSGetExecutablePath` instead of `/proc/self/exe` (`engine/ss22_run.c`), Cyber Sled's coroutines (`ucontext`)
 asking for the X/Open definitions Darwin needs, Cyber Sled's two 68000 units made private with `nmedit` (Apple's
-counterpart of `objcopy --keep-global-symbols`), and Prop Cycle running without its ROM mapping at the 68000's own
+counterpart of `objcopy --keep-global-symbols`) and compiled with `-fno-common` (gcc's default, not Apple clang's:
+without it the two CPUs shared one register file), and Prop Cycle running without its ROM mapping at the 68000's own
 addresses (a 64-bit Apple process cannot map the lowest 4 GB; the same as `PROPCYCL_NO_ROMMAP=1`).
 
 ### The iOS layer (`packaging/ios/`)
@@ -170,7 +170,7 @@ and only adds to its target.
 2. **System 23** (Time Crisis 2, Crisis Zone, Angler King) has its own host (`tc2/`): check its GL use under gl4es
    (`tc2/src/tc2_window.c`), its second-copy launch for link play (`fork`/`exec`, not possible on iOS: hide the menu
    item there), and its `prog.bin`/`sub.bin`/`io.bin` program images, which the build makes from the ROMs.
-3. **Cyber Sled** once its macOS trap is fixed; its coroutines (`ucontext`) are declared but deprecated on iOS, so a
+3. **Cyber Sled:** its coroutines (`ucontext`) are declared but deprecated on iOS, so a
    small assembly context switch (as the Windows build uses fibers) is the safe replacement.
 4. **Gun and trackball games:** a tap aims and fires; add an on-screen trigger/pedal for Time Crisis's foot pedal, and a
    drag-to-roll trackball for Armadillo Racing.
