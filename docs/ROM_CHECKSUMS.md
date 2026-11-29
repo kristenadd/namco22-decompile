@@ -19,6 +19,18 @@ Get-FileHash -Algorithm MD5 *
 (or `certutil -hashfile <file> MD5` for one file), and compare with the table. The **CRC32** column is the one MAME's own
 ROM lists show.
 
+All the lists, plus Ace Driver: Victory Lap's, are also in one machine-readable file, [`roms/romsets.json`](roms/romsets.json)
+(each set's files with size, CRC32 and MD5; rebuild it with `python3 tools/gen_romsets.py` after changing this page).
+`tools/assemble_roms.py` uses it to collect every set from a folder of zips and loose files, by CRC32 rather than by name:
+
+```bash
+python3 tools/assemble_roms.py ~/roms ~/assembled             # one folder per set, plus report.txt / report.json of what is missing
+python3 tools/assemble_roms.py ~/roms ~/assembled --install   # ...then put every complete set in place in this repository
+```
+
+`--install` runs each game's own `tools/setup_roms.py` on its assembled set, so the chips land in that game's `extracted/`
+folder and its program images (`*_main.bin` and so on) are built, the same as giving the script MAME's zips.
+
 Rave Racer's, Ace Driver's, Cyber Commando's and Ridge Racer 2's `c74.bin` (the sound chip's BIOS) comes from `namcoc74.zip`. The DSP's BIOS, `c71.bin` (MAME's `namcoc71`), is built into every System 22 game and
 is not needed; if you have it, its MD5 is `223914888d9be9ffe07952d9aa4c4107` (CRC32 `47c623ab`).
 

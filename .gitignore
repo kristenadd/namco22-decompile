@@ -66,6 +66,8 @@ __pycache__/
 /acedriver/build/
 /acedriver/extracted/
 /acedriver/acedriver_main.bin
+/acedriver/extracted_victlap/
+/acedriver/victlap_main.bin
 /acedriver/gen/rr_c25.c
 /acedriver/gen/snd_driver.c
 /acedriver/ad_controls.cfg
