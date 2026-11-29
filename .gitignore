@@ -109,3 +109,8 @@ __pycache__/
 /cybsled/screenshots/
 *.log
 *.ppm
+
+# macOS / iOS builds (docs/APPLE.md)
+/build-mac/
+/build-ios/
+/apple-release/

@@ -188,6 +188,10 @@ static bool map_rom_at_zero(void) {
         memcpy(p, g_sys.rom + off, sz);
         return true;
     }
+#elif defined(__APPLE__)
+    /* macOS / iOS: the lowest 4 GB are __PAGEZERO in a 64-bit Apple process and cannot be mapped, so the
+     * game runs without the mapping, as it does with PROPCYCL_NO_ROMMAP=1. */
+    return false;
 #else
     /*
      * Map ROM data at the M68K address range so transpiled code's raw

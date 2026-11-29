@@ -9,3 +9,7 @@ foreach(f src/tc2_cpu.c src/tc2_mem.c src/tc2_ctl.c src/tc2_chips.c src/tc2_scre
   list(APPEND TC2_HOST_SRC ${TC2_HOST_DIR}/${f})
 endforeach()
 set(TC2_HOST_INCLUDE ${TC2_HOST_DIR}/include ${TC2_HOST_DIR}/src ${TC2_HOST_DIR}/src/eng)
+if(APPLE)   # <GL/gl.h> on macOS / iOS (docs/APPLE.md): the System 22 project's include/apple
+  list(PREPEND TC2_HOST_INCLUDE ${TC2_HOST_DIR}/../include/apple)
+  add_compile_definitions(GL_SILENCE_DEPRECATION)
+endif()

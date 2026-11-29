@@ -1,0 +1,181 @@
+# macOS and iOS
+
+The games build natively for Apple platforms with Apple's own compiler (clang, from Xcode). The game code is the same
+as on Windows and Linux; what differs is the packaging and, on iOS, a thin layer between the games and the system.
+
+| | macOS | iOS / iPadOS |
+|---|---|---|
+| Build | `packaging/macos/build-macos.sh` | `packaging/ios/build-ios.sh` |
+| Result | one `.app` per game in `apple-release/macos/` | one app per game (Simulator, device, or an Xcode project) |
+| Graphics | Apple's OpenGL (2.1) | gl4es on OpenGL ES 2 |
+| Controls | keyboard, mouse, game controllers | touch controls, game controllers (MFi, Xbox, PlayStation) |
+| ROMs | MAME zips in `~/Library/Application Support/namco-2x-systems/<game>/roms/` | imported in the app (Files / iCloud Drive) |
+
+**No game data is included or downloaded.** As for the Windows and Linux builds, each game's sound and master-DSP
+programs are translated to C from *your* ROMs when the game is built, so a game builds only once its ROMs are set up in
+its `extracted/` folder ([ROM_SETUP.md](ROM_SETUP.md)). The quickest way to set up every game from a folder of MAME
+zips:
+
+```bash
+python3 tools/assemble_roms.py /path/to/your/mame/roms /tmp/romsets --install
+```
+
+## macOS
+
+Needs Xcode's command-line tools (`xcode-select --install`), CMake and Python 3. Ninja is used when it is installed
+(`brew install cmake ninja pkg-config`).
+
+```bash
+packaging/macos/build-macos.sh
+```
+
+This builds every game whose ROMs are set up and writes `apple-release/macos/<Game>.app`. It downloads SDL2 2.32.10
+the first time and links it in statically (in `build-mac/deps/`), so the apps need nothing installed. Copy them to
+`/Applications` if you like.
+
+Options:
+
+| | |
+|---|---|
+| `packaging/macos/build-macos.sh /path/to/mame/roms` | set up the ROMs of every game first (`tools/assemble_roms.py --install`) |
+| `GAMES="raverace propcycle"` | build only these games (folder names; `propcycle` is the top folder) |
+| `ARCHS="arm64 x86_64"` | universal apps that also run on Intel Macs (twice the build time) |
+| `JOBS=4` | fewer compiles at once (the default is one per 2 GB of memory) |
+
+**Playing.** Each app works like the Linux packages: it plays from
+`~/Library/Application Support/namco-2x-systems/<game>/`, which holds its `roms/` folder, the chips unpacked from the
+zips, settings, scores and recordings. Put the game's MAME zips in that `roms/` folder (or in `~/Downloads`, where the
+first start looks too) and open the app. Without them the app says which zips it needs and opens the folder in Finder.
+The command-line options of [CLI.md](CLI.md) work too:
+
+```bash
+"/Applications/Rave Racer.app/Contents/MacOS/RaveRacer" --fullscreen --set widescreen=1
+```
+
+The apps are signed for this Mac only (ad hoc). To give them to someone else, sign them with a Developer ID and
+notarize them.
+
+**Running a build without an app.** The games also run straight from the build folders, from the game's own folder as
+on Linux, e.g. `cd raverace && ../build-mac/raverace/rr extracted --window 2`.
+
+### Status
+
+| Game | macOS (Apple Silicon) |
+|---|---|
+| Prop Cycle, Rave Racer, Tokyo Wars, Dirt Dash, Armadillo Racing, Time Crisis, Ace Driver, Cyber Commando, Ridge Racer 2, Time Crisis 2, Crisis Zone, Angler King | build and run (attract mode checked) |
+| Cyber Sled | builds; the slave 68000 stops at frame 58 (`jump to 0x00000000` at 0x36FE): under investigation |
+
+## iOS and iPadOS
+
+Needs Xcode (with the iOS SDK and a Simulator), CMake and Python 3.
+
+```bash
+packaging/ios/build-ios.sh raverace
+```
+
+builds Rave Racer for the iOS Simulator and installs it on the running simulator (`SIM="iPad Pro 13-inch (M5)"` names
+another one). The first run downloads and builds SDL2 2.32.10 and gl4es for iOS (in `build-ios/deps/`).
+
+| | |
+|---|---|
+| `packaging/ios/build-ios.sh raverace propcycle ...` | the games to build (folder names, as for macOS) |
+| `--sim` | for the Simulator (the default) |
+| `--device` with `TEAM=XXXXXXXXXX` | for an iPhone or iPad, signed with your team (Xcode > Settings > Accounts); install with `xcrun devicectl device install app --device <device> <app>` |
+| `--xcode` | an Xcode project per game in `build-ios/<game>-xcode/`: open it, pick your team under Signing & Capabilities, and run on a device from Xcode |
+
+An app built from your ROMs contains code translated from them: keep it to your own devices (it cannot go on the App
+Store or be shared).
+
+**ROMs on the device.** The first start shows what the game needs. Tap **Import ROM zips…** and choose the MAME zips
+(Files, iCloud Drive, a USB drive...); they are copied into the app's `roms/` folder, and the game unpacks them on its
+first start, exactly as the desktop builds do. The app's folder is also visible in the Files app (On My iPhone >
+*Game* > `roms`), so zips can be copied there instead, e.g. from a Mac with Finder's file sharing.
+
+**Controls.** Touch controls are drawn over the game: a stick on the left, A B X Y and two shoulder buttons on the
+right, COIN, START and MENU at the top. They are a game controller as far as the game knows, so the same bindings as a
+pad apply (Rave Racer: A gas, B brake, shoulders shift). A game controller (MFi, Xbox, PlayStation) works as on the
+desktop; once one is used the touch controls hide, and touching the screen brings them back. The gun games
+(Time Crisis, Time Crisis 2, Crisis Zone, Angler King) show only COIN, START and MENU: a tap is a shot where it lands.
+
+**Sound** follows the silent switch and stops other audio while playing (the "solo ambient" audio session).
+
+### Status
+
+| Game | iOS |
+|---|---|
+| Rave Racer | builds; runs in the Simulator with ROMs imported through the document picker (attract mode, coin, menus and touch controls checked) |
+| Prop Cycle | builds; runs in the Simulator with `propcycl.zip` copied into the app's `roms/` folder (attract mode checked) |
+| the others | not built for iOS yet: see the plan below |
+
+## How it works
+
+### Compiling with clang
+
+The games were written for gcc. Two things needed a change for clang, Apple's only compiler (and the only one that
+targets iOS); gcc builds are unchanged:
+
+* Prop Cycle's transpiled `src/game_*.c` call functions before they are defined, then define them with another return
+  type, which clang rejects. For a clang build each one is compiled through a wrapper that adds the prototypes first
+  (`tools/apple/clang_protos.py`, run by `CMakeLists.txt`); five calls that only gnu89 accepts are rewritten in the
+  wrapper (listed in the script). The sources themselves are not changed.
+* `<GL/gl.h>` is `include/apple/GL/gl.h` on Apple platforms (Apple's OpenGL framework on macOS, gl4es on iOS), put on
+  the include path by `engine/engine.cmake`, `cybsled/CMakeLists.txt` and `tc2/host.cmake`.
+
+Smaller fixes: a `const` in a function-pointer table (`raverace/src/rd/rd_b3.c`), File > Restart finding the program
+with `_NSGetExecutablePath` instead of `/proc/self/exe` (`engine/ss22_run.c`), Cyber Sled's coroutines (`ucontext`)
+asking for the X/Open definitions Darwin needs, Cyber Sled's two 68000 units made private with `nmedit` (Apple's
+counterpart of `objcopy --keep-global-symbols`), and Prop Cycle running without its ROM mapping at the 68000's own
+addresses (a 64-bit Apple process cannot map the lowest 4 GB; the same as `PROPCYCL_NO_ROMMAP=1`).
+
+### The iOS layer (`packaging/ios/`)
+
+Each game is built from its own CMakeLists, unchanged: `packaging/ios/CMakeLists.txt` adds it with `add_subdirectory`
+and only adds to its target.
+
+* **OpenGL.** iOS has OpenGL ES, not the desktop OpenGL 1.x/2.1 the engine uses (immediate mode, the matrix stack,
+  texture combiners). [gl4es](https://github.com/ptitSeb/gl4es) runs those calls on OpenGL ES 2. On Apple it exports
+  its functions as `gl4es_glFoo` only, so the game code is pointed at them by name (`gen_gl4es_names.py`), and SDL's own
+  OpenGL ES calls keep the system's. `ios_glue.c` asks SDL for an OpenGL ES 2 context, starts gl4es on it, tells gl4es
+  that SDL's framebuffer is the screen (`ios_gl4es_main_fbo.c`), and around each swap flushes gl4es, binds SDL's
+  color buffer for the present and commits Core Animation (the game's loop never lets the run loop do it).
+* **Start-up** (`ios_main.m`). The app's Documents folder is the game's folder; the ROM import screen; the audio session,
+  landscape, the home indicator; then the game's own `main()` (renamed `namco_game_main` by `ios_prefix.h`) with the
+  arguments the desktop launcher passes.
+* **Scenes.** iOS 27 requires the UIScene life cycle, which SDL 2 predates. The app declares a scene and SDL's windows
+  are put in it (`patch_sdl2.py`, applied to the SDL source the script downloads).
+* **Touch controls** (`ios_touch.c`): an SDL virtual game controller fed from touches and drawn over each frame.
+
+### What iOS rules out, and how the project fares
+
+* **No JIT, no writable+executable memory.** None is used: the game programs are lifted to C and the sound, DSP and H8
+  programs are translated to C ahead of time. There is no interpreter or code generation at run time.
+* **Build-time translation.** The translators are Python and run on the Mac at build time, reading the ROMs from the
+  game's `extracted/` folder there. Nothing of the kind runs on the device. The ROM *setup* the device needs (unpacking
+  the zips by CRC into `extracted/`) is the games' own C code (`engine/romzip.c` and each game's chip table); the
+  `*_main.bin` images `setup_roms.py` builds are used only by the development tools, not by the games.
+* **OpenGL is deprecated** on Apple platforms but still present (macOS: OpenGL 2.1; iOS: OpenGL ES, under gl4es). A Metal
+  path would mean either ANGLE/MetalANGLE (OpenGL ES on Metal) under gl4es, or a Metal back end for the engine's
+  renderer (`engine/quad_gl.c`, `render_target.c`, `post_gl.c` and the per-game GL files).
+* **Paths.** Everything is relative to the working folder, which the launchers set: the per-game Application Support
+  folder on macOS, Documents on iOS.
+* **Online and LAN play** use plain UDP sockets, which iOS allows (the app declares local-network use); not tested on iOS.
+  File > Restart cannot restart the program on iOS (no `exec`): it quits.
+
+## The rest of the games on iOS: the plan
+
+1. **Build each game with `build-ios.sh`** and fix what clang or the iOS SDK reject. The System 22 / Super 22 games share
+   the engine and Rave Racer's start-up, so Ace Driver, Cyber Commando and Ridge Racer 2 (Rave Racer's board) and
+   Tokyo Wars, Dirt Dash, Armadillo Racing and Time Crisis (`engine/ss22_*`) should need little. The table in
+   `build-ios.sh` already lists their zips, arguments and touch layouts.
+2. **System 23** (Time Crisis 2, Crisis Zone, Angler King) has its own host (`tc2/`): check its GL use under gl4es
+   (`tc2/src/tc2_window.c`), its second-copy launch for link play (`fork`/`exec`, not possible on iOS: hide the menu
+   item there), and its `prog.bin`/`sub.bin`/`io.bin` program images, which the build makes from the ROMs.
+3. **Cyber Sled** once its macOS trap is fixed; its coroutines (`ucontext`) are declared but deprecated on iOS, so a
+   small assembly context switch (as the Windows build uses fibers) is the safe replacement.
+4. **Gun and trackball games:** a tap aims and fires; add an on-screen trigger/pedal for Time Crisis's foot pedal, and a
+   drag-to-roll trackball for Armadillo Racing.
+5. **Per-game touch layouts** labelled with each game's own button names (from its pad bindings).
+6. **Performance on devices:** the Simulator renders OpenGL ES in software; check frame times on an iPhone/iPad and
+   lower the render target there if needed.
+7. **One launcher app** holding every game is possible later (each game is a separate program today; they would need
+   their globals and `main` namespaced), but one app per game matches the other platforms.

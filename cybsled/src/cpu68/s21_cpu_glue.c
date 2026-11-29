@@ -4,6 +4,10 @@
  * -Dgetenv=s21_unit_getenv so each CPU's trace takes its own file (RR_TRACE_FILE_M / RR_TRACE_FILE_S, RR_TRACE_MAX_M / _S).
  */
 #define _GNU_SOURCE
+#ifdef __APPLE__                                       /* macOS / iOS: ucontext needs the X/Open definitions (and Darwin's for MAP_ANONYMOUS) */
+#define _XOPEN_SOURCE 700
+#define _DARWIN_C_SOURCE
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

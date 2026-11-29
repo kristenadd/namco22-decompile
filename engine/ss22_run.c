@@ -42,6 +42,9 @@ static char **g_argv;
  * the GL draws and the swap). The quad_gl sub-timers ride along. */
 #include <time.h>
 #include "eng_args.h"
+#ifdef __APPLE__
+#include <mach-o/dyld.h>      /* _NSGetExecutablePath: File > Restart */
+#endif
 static double ft_now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec * 1e-9; }
 static int ftime_on = -1;
 static double ft_prev, ft_tot, ft_prep, ft_host, ft_max, ft_bake, ft_clip, ft_gl;
@@ -394,7 +397,13 @@ void rr_tick(void)
         if (ss22_host_active() && !ss22_host_frame()) {
             const bool restart = ss22_host_restart_requested();       /* File > Restart: power-cycle the cabinet */
             ss22_eeprom_save(); ss22_snd_close(); ss22_out_close(); ss22_input_close(); ss22_host_close(); fprintf(stderr, "[%s] quit at frame %u\n", g_ss22_game->tag, rr_frame);
-#ifndef _WIN32
+#if defined(__APPLE__)
+            if (restart) {                                             /* macOS has no /proc: ask dyld where we are (iOS cannot exec: quits) */
+                char self[4096]; uint32_t n = sizeof self; fflush(NULL);
+                if (_NSGetExecutablePath(self, &n) == 0) execv(self, g_argv);
+                perror("restart");
+            }
+#elif !defined(_WIN32)
             if (restart) { fflush(NULL); execv("/proc/self/exe", g_argv); perror("restart"); }
 #else
             (void)restart;

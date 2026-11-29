@@ -1633,7 +1633,7 @@ static uint32_t rd_1d3f8(void)
 /* the six per-car routines FUN_0001f1da runs for the car at offset D6w */
 static uint32_t per_car_routines(uint32_t first_ret)
 {
-    static const void (*fn[6])(void) = { L_1F2C0, L_1F4C0, L_1F7BE, L_1F574, L_1F61E, L_1F674 };
+    static void (*const fn[6])(void) = { L_1F2C0, L_1F4C0, L_1F7BE, L_1F574, L_1F61E, L_1F674 };
     uint32_t r;
     for (int i = 0; i < 6; i++) {
         charge(1);                                      /* bsr */

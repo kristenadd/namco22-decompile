@@ -2,8 +2,8 @@ cmake_minimum_required(VERSION 3.16)
 project(adillor C)
 # Armadillo Racing (SUPER System 22) on the shared Super 22 host (../engine/ss22_*): the lifted 68K (gen/am_lifted.c, tools/namco22/lift.py) and ONE table
 # (src/am_game.c). Time Crisis / Dirt Dash's build is the template (../dirtdash/CMakeLists.txt). HARD RULE 3: no copies of the engine.
-if(NOT CMAKE_C_COMPILER_ID STREQUAL "GNU")
-  message(FATAL_ERROR "gcc required (the lifted code uses computed labels and statement expressions)")
+if(NOT CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+  message(FATAL_ERROR "gcc or clang required (the lifted code uses computed labels and statement expressions)")
 endif()
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE RelWithDebInfo)

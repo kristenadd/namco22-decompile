@@ -2,8 +2,8 @@ cmake_minimum_required(VERSION 3.16)
 project(cybrcomm C)
 # Cyber Commando (System 22) on the SHARED runtime: ../raverace/src (the board, its devices, the host) + ../engine, with this game's
 # own lifted 68K (gen/rr_lifted.c, the rr_* ABI) and one table (src/cc_game.c).  HARD RULE 3: no copies.
-if(NOT CMAKE_C_COMPILER_ID STREQUAL "GNU")
-  message(FATAL_ERROR "gcc required (the lifted code uses computed labels and statement expressions)")
+if(NOT CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+  message(FATAL_ERROR "gcc or clang required (the lifted code uses computed labels and statement expressions)")
 endif()
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE RelWithDebInfo)

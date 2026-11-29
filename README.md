@@ -266,6 +266,12 @@ Then double-click **PropCycle.exe**, **RaveRacer.exe**, **TokyoWars.exe**, **Dir
 Building on Windows itself, and what in the code is there for Windows only:
 [docs/WINDOWS.md](docs/WINDOWS.md).
 
+### macOS and iOS
+
+On a Mac, `packaging/macos/build-macos.sh` builds a `.app` for every game whose ROMs are set up, and
+`packaging/ios/build-ios.sh raverace` builds a game for the iOS Simulator or an iPhone/iPad, with touch controls and
+ROM import on the device: [docs/APPLE.md](docs/APPLE.md).
+
 ## How to play
 
 **Prop Cycle.** You fly a pedal-powered glider and pop balloons.

@@ -47,9 +47,11 @@ endif()
 
 # The transpiled game_*.c files rely on gcc's gnu89 leniency (functions used
 # before they are declared, then defined with another return type); clang
-# rejects that as an error. ./build.sh always configures with gcc.
-if(NOT CMAKE_C_COMPILER_ID STREQUAL "GNU")
-    message(FATAL_ERROR "Prop Cycle must be built with gcc (found ${CMAKE_C_COMPILER_ID}). "
+# rejects that as an error. ./build.sh always configures with gcc. A clang
+# build (macOS / iOS, docs/APPLE.md) compiles them through generated wrappers
+# that declare them first: see "CLANG" below.
+if(NOT CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    message(FATAL_ERROR "Prop Cycle must be built with gcc or clang (found ${CMAKE_C_COMPILER_ID}). "
                         "Use ./build.sh, or configure with -DCMAKE_C_COMPILER=gcc.")
 endif()
 
@@ -173,6 +175,30 @@ add_custom_command(OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/gen/pc_c25.c
   COMMENT "Translating the master DSP program to C")
 set_source_files_properties(gen/pc_c25.c PROPERTIES COMPILE_OPTIONS "-O2;-w")
 
+# CLANG (macOS / iOS, docs/APPLE.md): the transpiled files above call functions before defining them with another
+# return type, which clang rejects. Each is compiled through a generated wrapper that declares them first
+# (tools/apple/clang_protos.py); the sources themselves are unchanged and a gcc build never uses the wrappers.
+set(PROPCYCL_GNU89_SRC src/game_debug.c src/game_dsp3d.c src/game_eeprom.c src/game_ending.c src/game_gameplay.c
+    src/game_hud.c src/game_math.c src/game_misc.c src/game_objects.c src/game_player.c src/game_replay.c
+    src/game_system.c src/game_terrain.c src/game_title.c src/game_core.c src/game_stubs.c)
+if(CMAKE_C_COMPILER_ID MATCHES "Clang")
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    foreach(f ${PROPCYCL_GNU89_SRC})
+        get_filename_component(n ${f} NAME)
+        set(w ${CMAKE_CURRENT_BINARY_DIR}/clang_wrap/${n})
+        add_custom_command(OUTPUT ${w}
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/apple/clang_protos.py ${CMAKE_CURRENT_SOURCE_DIR}/${f} ${w}
+            DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${f} ${CMAKE_CURRENT_SOURCE_DIR}/tools/apple/clang_protos.py)
+        if(n MATCHES "game_core|game_stubs")
+            set(fl "")                          # the flags these get below, with C11
+        else()
+            set(fl "-std=gnu89")
+        endif()
+        set_source_files_properties(${w} PROPERTIES COMPILE_FLAGS
+            "-w ${fl} -Wno-int-conversion -Wno-incompatible-pointer-types -Wno-implicit-function-declaration -Wno-implicit-int -Wno-return-type -I${CMAKE_CURRENT_SOURCE_DIR}/src")
+        list(TRANSFORM PROPCYCL_ENGINE_SRC REPLACE "^${f}$" ${w})
+    endforeach()
+endif()
 add_executable(propcycl
     src/main.c
     ${PROPCYCL_ENGINE_SRC}

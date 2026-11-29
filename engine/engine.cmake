@@ -90,3 +90,8 @@ set(NAMCO22_ENGINE_SND_SRC
 include_directories(${NAMCO22_ENGINE_DIR} ${NAMCO22_ENGINE_DIR}/snd ${NAMCO22_ENGINE_DIR}/c25 ${NAMCO22_TOOLS_DIR}/c25oracle)
 set_source_files_properties(${NAMCO22_ENGINE_NET_SRC} ${NAMCO22_ENGINE_NET_UI_SRC} ${NAMCO22_ENGINE_GL_SRC} ${NAMCO22_ENGINE_SS22_SRC} ${NAMCO22_ENGINE_SS22_HOST_SRC} ${NAMCO22_ENGINE_UI_SRC} ${NAMCO22_ENGINE_ROMZIP_SRC} ${NAMCO22_ENGINE_SND_SRC} ${NAMCO22_ENGINE_C25_SRC} ${NAMCO22_ENGINE_LIFT_SRC}
     PROPERTIES COMPILE_FLAGS "-Wall -Wno-unused-variable -Wno-unused-function -Wno-misleading-indentation")
+# APPLE (macOS, iOS; docs/APPLE.md): <GL/gl.h> is include/apple/GL/gl.h -- Apple's OpenGL framework on macOS, gl4es on iOS
+if(APPLE)
+  include_directories(BEFORE ${NAMCO22_ENGINE_DIR}/../include/apple)
+  add_compile_definitions(GL_SILENCE_DEPRECATION)
+endif()

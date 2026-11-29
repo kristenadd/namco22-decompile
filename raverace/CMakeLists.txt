@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.16)
 project(raverace C)
 
-if(NOT CMAKE_C_COMPILER_ID STREQUAL "GNU")
-  message(FATAL_ERROR "gcc required (the lifted code uses computed labels and statement expressions)")
+if(NOT CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+  message(FATAL_ERROR "gcc or clang required (the lifted code uses computed labels and statement expressions)")
 endif()
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE RelWithDebInfo)

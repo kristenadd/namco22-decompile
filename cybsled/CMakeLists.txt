@@ -9,14 +9,18 @@ project(cybsled C)
 if(EXISTS ${CMAKE_CURRENT_LIST_DIR}/src/snd/s21_ym.cpp AND NOT WIN32)   # DEV only: the ymfm oracle (src/snd, opm_gate / S21_OPM_ORACLE); the game is all C
   enable_language(CXX)
 endif()
-if(NOT CMAKE_C_COMPILER_ID STREQUAL "GNU")
-  message(FATAL_ERROR "gcc required (the lifted code uses computed labels and statement expressions)")
+if(NOT CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+  message(FATAL_ERROR "gcc or clang required (the lifted code uses computed labels and statement expressions)")
 endif()
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE RelWithDebInfo)
 endif()
 set(CMAKE_C_STANDARD 11)
 set(ENG ${CMAKE_CURRENT_LIST_DIR}/../engine)
+if(APPLE)   # <GL/gl.h> on macOS / iOS (docs/APPLE.md), as engine/engine.cmake does for the System 22 games
+  include_directories(BEFORE ${CMAKE_CURRENT_LIST_DIR}/../include/apple)
+  add_compile_definitions(GL_SILENCE_DEPRECATION)
+endif()
 set(CS ${CMAKE_CURRENT_LIST_DIR})
 add_compile_options(-fno-strict-aliasing -fwrapv)
 # PORTABLE (default ON): bind glibc symbols to baseline versions so a binary built here runs on glibc >= 2.34 (the Steam Deck included);
@@ -62,9 +66,16 @@ function(s21_cpu_unit N base variant)
   endforeach()
   file(WRITE ${keep} "${syms}")
   set(out ${CMAKE_CURRENT_BINARY_DIR}/${lib}.o)
+  if(APPLE)   # macOS / iOS (docs/APPLE.md): Apple's ld -r, and nmedit -s in place of objcopy (Mach-O symbols carry a leading '_')
+    string(REGEX REPLACE "([^\n]+)" "_\\1" syms_apple "${syms}")
+    file(WRITE ${keep}.apple "${syms_apple}")
+    set(S21_LOCALISE nmedit -s ${keep}.apple ${out}.raw -o ${out})
+  else()
+    set(S21_LOCALISE ${S21_OBJCOPY} --keep-global-symbols=${keep} ${out}.raw ${out})
+  endif()
   add_custom_command(OUTPUT ${out}
     COMMAND ${S21_LD} -r -o ${out}.raw $<TARGET_OBJECTS:${lib}>
-    COMMAND ${S21_OBJCOPY} --keep-global-symbols=${keep} ${out}.raw ${out}
+    COMMAND ${S21_LOCALISE}
     COMMAND ${CMAKE_COMMAND} -E remove ${out}.raw
     DEPENDS ${lib} $<TARGET_OBJECTS:${lib}> ${keep}
     COMMAND_EXPAND_LISTS VERBATIM)

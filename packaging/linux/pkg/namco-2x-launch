@@ -74,6 +74,7 @@ mkdir -p "$data/roms" || exit 1
 cd "$data" || exit 1
 
 hidden=" ~/.local is hidden: press Ctrl+H in a file manager."
+[ "$(uname)" = Darwin ] && hidden=""
 case "$data" in "${XDG_DATA_HOME:-$HOME/.local/share}"/*) ;; *) hidden="" ;; esac
 missing=""
 for z in $zips; do
@@ -101,7 +102,11 @@ Copy the MAME ROM zip(s) into this folder, then start the game again:
 
 (This folder is now open.$hidden)"
     echo "$msg" >&2
-    if [ -n "$DISPLAY$WAYLAND_DISPLAY" ]; then
+    if [ "$(uname)" = Darwin ]; then             # the macOS .app (packaging/macos/build-macos.sh): a dialog, and the folder in Finder
+        open "$data/roms" >/dev/null 2>&1 &
+        osascript -e 'on run argv' -e 'display alert (item 1 of argv) message (item 2 of argv) as critical' -e 'end run' \
+            "$title" "$msg" >/dev/null 2>&1
+    elif [ -n "$DISPLAY$WAYLAND_DISPLAY" ]; then
         if command -v zenity >/dev/null 2>&1; then zenity --error --title="$title" --text="$msg" 2>/dev/null
         elif command -v kdialog >/dev/null 2>&1; then kdialog --title "$title" --error "$msg" 2>/dev/null
         elif command -v notify-send >/dev/null 2>&1; then notify-send "$title" "$msg"; fi
