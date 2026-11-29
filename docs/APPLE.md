@@ -106,6 +106,9 @@ desktop; once one is used the touch controls hide, and touching the screen bring
 | Prop Cycle | builds; runs in the Simulator with `propcycl.zip` copied into the app's `roms/` folder (attract mode checked) |
 | the others | not built for iOS yet: see the plan below |
 
+For devices, Rave Racer's Xcode project (`--xcode`) builds for iPhone/iPad (iOS 15 or later); running it on a device
+needs your signing team and has not been tried yet.
+
 ## How it works
 
 ### Compiling with clang

@@ -25,7 +25,7 @@ done
 for t in xcodebuild cmake python3 curl git; do command -v "$t" >/dev/null || fail "'$t' is missing"; done
 GEN=("-G" "Unix Makefiles"); command -v ninja >/dev/null && GEN=("-G" "Ninja")
 JOBS=${JOBS:-$(( $(sysctl -n hw.memsize) / 2147483648 ))}; [ "$JOBS" -gt "$(sysctl -n hw.ncpu)" ] && JOBS=$(sysctl -n hw.ncpu)
-IOS_MIN=14.0
+IOS_MIN=15.0
 case "$MODE" in sim) SDK=iphonesimulator ;; *) SDK=iphoneos ;; esac
 
 # --- SDL2 and gl4es for the SDK ------------------------------------------------------------------------------------
@@ -99,7 +99,9 @@ for G in "${GAMES[@]}"; do
          -DIOS_BUNDLE_ID="io.github.namco2x.$BID${BUNDLE_SUFFIX:+.$BUNDLE_SUFFIX}" -DIOS_ZIPS="${ZIPS// /;}" -DIOS_EXTRA_ZIPS="${EXTRA// /;}"
          -DIOS_ARGS="${ARGS// /;}" -DIOS_TOUCH="$TOUCH" -DIOS_ENV="${ENVV// /;}" -DIOS_VERSION="$VERSION")
     if [ "$MODE" = xcode ]; then
-        cmake -B "build-ios/$SHORT-xcode" -G Xcode "${CFG[@]}" ${TEAM:+-DCMAKE_XCODE_ATTRIBUTE_DEVELOPMENT_TEAM=$TEAM} >/dev/null
+        rm -rf "build-ios/$SHORT-xcode/CMakeCache.txt" "build-ios/$SHORT-xcode/CMakeFiles"
+        # the compiler checks build a static library: an app would have to be signed before a team is chosen
+        cmake -B "build-ios/$SHORT-xcode" -G Xcode "${CFG[@]}" -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY ${TEAM:+-DCMAKE_XCODE_ATTRIBUTE_DEVELOPMENT_TEAM=$TEAM} >/dev/null
         echo "    open build-ios/$SHORT-xcode/namco2x_ios.xcodeproj  (scheme $TGT; set your team under Signing & Capabilities)"
         continue
     fi
