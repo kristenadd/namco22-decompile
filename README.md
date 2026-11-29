@@ -169,7 +169,8 @@ and checked, piece by piece, against the arcade machine running in
   p-code to C, with the corrections Ghidra needs on the 68020), and the code to lift was found from MAME traces of the game being played
   and from the lifted game itself. Its DSP and sound translations come from the same MAME traces. Not done yet: widescreen HUD,
   force feedback, the developer screens and link play that Ridge Racer 2 has.
-- **Ridge Racer 2**: the Rave Racer board again, one table (`ridgera2/src/r2_game.c`); its program (`ridgera2/gen/rr_lifted.c`) was
+- **Ridge Racer 2**: the Rave Racer board again, one table (`ridgera2/src/r2_game.c`); its program (`ridgera2/gen/rr_lifted.c`, lifted
+  again with [tools/lift](tools/lift/README.md), which fixed 16 `cmp2` instructions that read their bounds two bytes early) was
   checked instruction by instruction against MAME over the first 300 attract frames, and its DSP and sound translations against the
   interpreters they were made from (attract, a race and the test-mode pages, byte-identical). The **Debug** page of its menu launches
   the developer menu left in the game (SELECT MODE: object viewer, colour bars, switch / RAM / area / sound tests) and the hidden

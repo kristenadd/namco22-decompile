@@ -15,7 +15,9 @@ analyzeHeadless <proj dir> <name> -overwrite -import prog.bin -processor 68000:B
 python3 tools/lift/lift.py pcode.txt gen rr --rom prog.bin [--split N]
 ```
 
-Ridge Racer (`ridgerac/`) is the first game lifted with these tools; `ridgerac/tools/lift.sh` runs both steps.
+`lift_game.sh GAME_DIR IMAGE ENTRY` runs both steps for a game (Ghidra, then the jump tables until none adds a target, then
+lift.py). Ridge Racer (`ridgerac/tools/lift.sh`) was the first game lifted with these tools, Ridge Racer 2
+(`ridgera2/tools/lift.sh`) the second.
 
 ## What the C looks like
 
@@ -54,6 +56,15 @@ gives the same C for every instruction both have, except:
 * places where lift.py is more correct: the earlier lifter missed one memory-indirect instruction (0x10482, an immediate
   form) and all 16 `cmp2 (d16,PC)` sites, whose bounds it reads two bytes too early (for example 0x18104: the bounds are
   0..15, the earlier C reads code bytes `600a 0000` instead).
+
+Ridge Racer 2's program is now lifted with these tools too (`ridgera2/tools/lift.sh`, seeded with every function entry and
+instruction of the earlier lifter's output). It keeps every instruction the earlier C had except a "function" at 0xF400 that
+was a table of words decoded as code (the real code starts at 0xF402), adds 351 the earlier export lacked, and fixes the
+`cmp2` and memory-indirect sites above.
+
+Seeds found statically (`jumptables.py`) can be wrong -- a table read past its end -- so `SeedEntries.java` disassembles them
+after the trusted seeds: Ghidra never overwrites an instruction, so a wrong one cannot displace real code. (Before that order,
+a junk table entry at 0x24844 in Ridge Racer 2 branched into the middle of 0x28844 and hid two real instructions.)
 
 ## Seeds: finding the code
 

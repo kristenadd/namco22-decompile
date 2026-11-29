@@ -91,6 +91,6 @@ for a, (n, _) in ins.items():
 rets = {r for r in calls if r not in covered}
 found |= rets
 new = sorted(x for x in found if x not in ins)
-for x in new:
-    print("%s %X" % ("F" if x in funcs else "D", x))
+for x in new:                 # J / JF: a lower-priority seed (SeedEntries.java takes them after the others)
+    print("%s %X" % ("JF" if x in funcs else "J", x))
 print("jumptables: %d tables' targets, %d not yet disassembled" % (len(found), len(new)), file=sys.stderr)
