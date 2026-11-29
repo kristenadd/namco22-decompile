@@ -44,6 +44,7 @@ SETUP = {
     "victlap": ("acedriver/tools/setup_roms.py", ["--game", "victlap"], "folder"),
     "cybrcomm": ("acedriver/tools/setup_roms.py", ["--game", "cybrcomm"], "folder"),
     "ridgera2": ("acedriver/tools/setup_roms.py", ["--game", "ridgera2"], "folder"),
+    "ridgerac": ("acedriver/tools/setup_roms.py", ["--game", "ridgerac"], "folder"),
     "cybsled": ("cybsled/tools/setup_roms.py", [], "zips"),
     "timecrs2": ("tc2/tools/setup_roms.py", [], "zips"),
     "crszone": ("crszone/tools/setup_roms.py", [], "zips"),

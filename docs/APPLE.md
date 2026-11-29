@@ -62,7 +62,7 @@ on Linux, e.g. `cd raverace && ../build-mac/raverace/rr extracted --window 2`.
 
 | Game | macOS (Apple Silicon) |
 |---|---|
-| All 13: Prop Cycle, Rave Racer, Tokyo Wars, Dirt Dash, Armadillo Racing, Time Crisis, Ace Driver, Cyber Commando, Ridge Racer 2, Cyber Sled, Time Crisis 2, Crisis Zone, Angler King | build and run (attract mode checked in a window; Rave Racer also as an installed .app) |
+| All 14: Prop Cycle, Rave Racer, Tokyo Wars, Dirt Dash, Armadillo Racing, Time Crisis, Ace Driver, Cyber Commando, Ridge Racer 2, Ridge Racer, Cyber Sled, Time Crisis 2, Crisis Zone, Angler King | build and run (attract mode checked in a window; Rave Racer and Ridge Racer also as installed .apps) |
 
 ## iOS and iPadOS
 

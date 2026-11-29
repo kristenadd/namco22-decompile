@@ -19,6 +19,7 @@ where a MAME set has since renamed one (see [docs/ROM_CHECKSUMS.md](docs/ROM_CHE
 | **Ace Driver** | 1994 | Playable; force feedback, developer screens | no | `acedrive.zip` + `namcoc74.zip` | yes | yes |
 | **Cyber Commando** | 1994 | Playable; Japanese version | no | `cybrcomm.zip` + `namcoc74.zip` | yes | yes |
 | **Ridge Racer 2** | 1994 | Playable; widescreen, developer screens | no | `ridgera2.zip` + `namcoc74.zip` | yes | yes |
+| **Ridge Racer** | 1993 | Playable (new; attract, every level, test menu checked on macOS) | no | `ridgerac.zip` + `namcoc74.zip` | not tested yet | not tested yet |
 
 ### System 21
 
@@ -163,6 +164,11 @@ and checked, piece by piece, against the arcade machine running in
 - **Cyber Commando**: the Rave Racer board again, one table (`cybrcomm/src/cc_game.c`) plus a twin-stick mode in the shared
   code; its program (`cybrcomm/gen/rr_lifted.c`) was checked instruction by instruction against MAME over a whole played game
   (162 million instructions), and its DSP and sound translations against the interpreters they were made from.
+- **Ridge Racer** (World, RR2 Ver.B): the board of Ridge Racer 2, one table (`ridgerac/src/rc_game.c`). Its program
+  (`ridgerac/gen/rr_lifted.c`) is the first one lifted with this tree's own lifter ([tools/lift](tools/lift/README.md): Ghidra's raw
+  p-code to C, with the corrections Ghidra needs on the 68020), and the code to lift was found from MAME traces of the game being played
+  and from the lifted game itself. Its DSP and sound translations come from the same MAME traces. Not done yet: widescreen HUD,
+  force feedback, the developer screens and link play that Ridge Racer 2 has.
 - **Ridge Racer 2**: the Rave Racer board again, one table (`ridgera2/src/r2_game.c`); its program (`ridgera2/gen/rr_lifted.c`) was
   checked instruction by instruction against MAME over the first 300 attract frames, and its DSP and sound translations against the
   interpreters they were made from (attract, a race and the test-mode pages, byte-identical). The **Debug** page of its menu launches
@@ -224,13 +230,14 @@ timecris/build.sh ~/Downloads/timecris.zip                                 # Tim
 acedriver/build.sh ~/Downloads/acedrive.zip ~/Downloads/namcoc74.zip       # Ace Driver
 cybrcomm/build.sh ~/Downloads/cybrcomm.zip ~/Downloads/namcoc74.zip        # Cyber Commando
 ridgera2/build.sh ~/Downloads/ridgera2.zip ~/Downloads/namcoc74.zip        # Ridge Racer 2
+ridgerac/build.sh ~/Downloads/ridgerac.zip ~/Downloads/namcoc74.zip        # Ridge Racer
 cybsled/build.sh ~/Downloads/cybsled.zip ~/Downloads/namcoc67.zip ~/Downloads/namcoc68.zip   # Cyber Sled
 tc2/build.sh ~/Downloads/timecrs2.zip                                                    # Time Crisis 2 (then tc2/launch.sh)
 crszone/build.sh ~/Downloads/crszone.zip                                                 # Crisis Zone (then crszone/launch.sh)
 aking/build.sh ~/Downloads/aking.zip                                                     # Angler King (then aking/launch.sh)
 ```
 
-Rave Racer's, Tokyo Wars', Dirt Dash's, Armadillo Racing's, Time Crisis', Ace Driver's, Cyber Commando's, Ridge Racer 2's and Cyber Sled's first builds take a few minutes
+Rave Racer's, Tokyo Wars', Dirt Dash's, Armadillo Racing's, Time Crisis', Ace Driver's, Cyber Commando's, Ridge Racer 2's, Ridge Racer's and Cyber Sled's first builds take a few minutes
 (Cyber Commando's needs about 4.5 GB of free memory; give Ridge Racer 2 the same, or build it with `JOBS=1`).
 
 Then play:
@@ -245,6 +252,7 @@ Then play:
 ./launch.sh ad        # Ace Driver
 ./launch.sh cc        # Cyber Commando
 ./launch.sh r2        # Ridge Racer 2
+./launch.sh rr1       # Ridge Racer
 ./launch.sh cs        # Cyber Sled
 ./launch.sh           # the list of games and options
 ```
@@ -387,6 +395,10 @@ button -- `Z` / Down brake, Left / Right steer, `A` / `S` shift down / up, `F2` 
 `Esc` menu (**Display** incl. widescreen, **Audio**, **Controls**, and **Debug**: the game's developer screens), `F12` screenshot. On a
 pad: left stick steer, A gas, B brake, the shoulders shift, Back coin, Start or R3 the menu. Settings live in
 `ridgera2/r2_controls.cfg`, the operator settings and records in `ridgera2/r2_eeprom.nv`.
+
+**Ridge Racer.** As Ridge Racer 2: `5` coin (a game costs two), `X` / Up gas -- it also confirms in the menus -- `Z` / Down brake,
+Left / Right steer (the select screens pick by where the wheel is), `A` / `S` shift down / up, `F2` test mode, `Esc` menu, `F12`
+screenshot; the same pad layout. Settings live in `ridgerac/rc_controls.cfg`, the operator settings and records in `ridgerac/rc_eeprom.nv`.
 
 **Angler King.** A fishing game. `5` coin, the mouse (or the arrow keys, or either pad stick) aims the rod, left button / `Space` /
 `Enter` casts and selects -- it also starts a game -- and holding `R` / Left Shift (pad: B or the right trigger) reels the line in.

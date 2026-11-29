@@ -80,6 +80,7 @@ timecris|tc|Time Crisis|timecrisis|timecris.zip||extracted --window|gun
 acedriver|ad|Ace Driver|acedriver|acedrive.zip namcoc74.zip||extracted --window|pad
 cybrcomm|cc|Cyber Commando|cybercommando|cybrcomm.zip namcoc74.zip||extracted --window|pad
 ridgera2|r2|Ridge Racer 2|ridgeracer2|ridgera2.zip namcoc74.zip||extracted --window|pad
+ridgerac|rc|Ridge Racer|ridgeracer|ridgerac.zip namcoc74.zip||extracted --window|pad
 cybsled|cs21|Cyber Sled|cybersled|cybsled.zip namcoc67.zip namcoc68.zip||extracted --window|pad
 tc2|tc2|Time Crisis 2|timecrisis2|timecrs2.zip|namco_tssio.zip|--window|gun
 crszone|crszone|Crisis Zone|crisiszone|crszone.zip|namco_csz1.zip|--window|gun

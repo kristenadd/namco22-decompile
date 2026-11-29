@@ -17,6 +17,7 @@
 #   ./launch.sh ad           Ace Driver (add a number for the window size: ad 3)
 #   ./launch.sh cc           Cyber Commando (add a number for the window size: cc 3)
 #   ./launch.sh r2           Ridge Racer 2 (add a number for the window size: r2 3)
+#   ./launch.sh rr1          Ridge Racer (add a number for the window size: rr1 3)
 #   ./launch.sh cs           Cyber Sled (add a number for the window size: cs 2)
 #
 # Prop Cycle keys:  5 coin, Enter start, arrow keys steer, Space pedal,
@@ -35,6 +36,8 @@
 #                   V view, F2 test switch, Esc menu (Debug: developer screens), F12 picture.
 # Cyber Commando keys: 5 coin (a game costs two), arrow keys drive (Shift + Left/Right strafe), E/D/S/F + I/K/J/L the two
 #                   sticks, Z gun, X missile, C view, F2 test switch, Esc menu, F12 picture. (Cyber Sled's layout.)
+# Ridge Racer keys:  as Ridge Racer 2 (one coin a credit): 5 coin, X or Up gas (also confirms), Z or Down brake, Left/Right steer,
+#                   A/S shift, Esc menu, F12 picture.
 # Ridge Racer 2 keys: 5 coin (a game costs three), X or Up gas (also confirms: no Start button), Z or Down brake,
 #                   Left/Right steer, A/S shift, F2 test switch, 9 service, Esc menu (Debug: developer screens), F12 picture.
 #                   Pad: left stick steer, A gas, B brake, shoulders shift, Back coin, Start or R3 menu.
@@ -180,6 +183,17 @@ case "$game" in
             exec ./build/r2 extracted --window $SCALE ${PARGS[@]+"${PARGS[@]}"}
         fi
         exec ./build/r2 extracted "$@"
+        ;;
+    rr1|ridgerac|ridgeracer)
+        if [ ! -f ridgerac/build/CMakeCache.txt ]; then
+            echo "Ridge Racer is not built yet. Run:  ridgerac/build.sh /path/to/ridgerac.zip /path/to/namcoc74.zip"; exit 1
+        fi
+        rebuild ridgerac rc
+        cd ridgerac
+        if play_args "$@"; then
+            exec ./build/rc extracted --window $SCALE ${PARGS[@]+"${PARGS[@]}"}
+        fi
+        exec ./build/rc extracted "$@"
         ;;
     cs|cybsled|cybersled)
         if [ ! -f cybsled/build/CMakeCache.txt ]; then

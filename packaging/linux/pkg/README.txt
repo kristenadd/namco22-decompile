@@ -21,6 +21,8 @@ YOUR home folder at exactly these paths:
                 ~/.local/share/namco-2x-systems/cybrcomm/roms/namcoc74.zip
   Ridge Racer 2: ~/.local/share/namco-2x-systems/ridgera2/roms/ridgera2.zip
                 ~/.local/share/namco-2x-systems/ridgera2/roms/namcoc74.zip
+  Ridge Racer:   ~/.local/share/namco-2x-systems/ridgerac/roms/ridgerac.zip
+                 ~/.local/share/namco-2x-systems/ridgerac/roms/namcoc74.zip
   Cyber Sled:   ~/.local/share/namco-2x-systems/cybsled/roms/cybsled.zip
                 ~/.local/share/namco-2x-systems/cybsled/roms/namcoc67.zip
                 ~/.local/share/namco-2x-systems/cybsled/roms/namcoc68.zip

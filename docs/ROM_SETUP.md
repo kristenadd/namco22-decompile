@@ -184,6 +184,20 @@ It checks all 25 chip files by name, size and CRC and copies them into `ridgera2
 `rrs2_prguu.6d` .. `rrs2_prgll.4d`, interleaved into `ridgera2_main.bin`. The installed packages and the Windows version do this themselves
 the first time the game starts, from the two zips in the game's `roms` folder. Compare your files with [ROM_CHECKSUMS.md](ROM_CHECKSUMS.md).
 
+## Ridge Racer
+
+Ridge Racer needs two MAME sets: `ridgerac.zip` (Ridge Racer, World RR2 Ver.B) and `namcoc74.zip` (`c74.bin`, the sound CPU's BIOS).
+It is the same board as Ridge Racer 2 and uses Ace Driver's unpacker:
+
+```bash
+ridgerac/build.sh /path/to/ridgerac.zip /path/to/namcoc74.zip
+# (it runs: python3 acedriver/tools/setup_roms.py --game ridgerac <zips>)
+```
+
+It checks all 25 chip files by name, size and CRC and copies them into `ridgerac/extracted/`; the 68020 program is the four chips
+`rr2_prguub.6d` .. `rr2_prgllb.4d`, interleaved into `ridgerac_main.bin`. Only the parent set (World, RR2 Ver.B) is supported: the
+other revisions in MAME's zip (`ridgeraca`, `ridgeracb`, `ridgeracc`, `ridgeracj`) are different programs.
+
 ## Cyber Sled
 
 Cyber Sled (Namco System 21) needs three MAME sets: `cybsled.zip` (Cyber Sled, World CY2), `namcoc67.zip` (`c67.bin`, the internal

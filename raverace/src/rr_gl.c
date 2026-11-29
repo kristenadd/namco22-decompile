@@ -530,7 +530,7 @@ static SDL_GLContext hl_ctx;
 
 bool rr_gl_open_headless(int w, int h)
 {
-#ifndef _WIN32                                          /* Windows: SDL's offscreen driver makes OpenGL only through EGL, which Windows lacks -- the hidden window below does */
+#if !defined(_WIN32) && !defined(__APPLE__)            /* Windows, macOS: SDL's offscreen driver makes OpenGL only through EGL, which they lack -- the hidden window below does */
     SDL_SetHint("SDL_VIDEODRIVER", "offscreen");
     setenv("SDL_VIDEODRIVER", "offscreen", 1);         /* SDL < 2.0.22 reads only the environment */
 #endif

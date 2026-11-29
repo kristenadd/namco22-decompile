@@ -72,6 +72,7 @@ timecris|tc|Time Crisis|tc|timecrisis|timecrisis
 acedriver|ad|Ace Driver|ace|acedriver|acedriver
 cybrcomm|cc|Cyber Commando|cc|cybercommando|cybercommando
 ridgera2|r2|Ridge Racer 2|r2|ridgeracer2|ridgeracer2
+ridgerac|rc|Ridge Racer|rr1|ridgeracer|ridgeracer
 cybsled|cs21|Cyber Sled|cs|cybersled|cybersled
 tc2|tc2|Time Crisis 2|tc2|timecrisis2|timecrisis2
 crszone|crszone|Crisis Zone|csz|crisiszone|crisiszone

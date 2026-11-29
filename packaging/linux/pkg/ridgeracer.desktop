@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Ridge Racer
+Comment=Namco's 1993 arcade racing game Ridge Racer (decompiled engine)
+Exec=ridgeracer
+Icon=ridgeracer
+Terminal=false
+Categories=Game;ArcadeGame;

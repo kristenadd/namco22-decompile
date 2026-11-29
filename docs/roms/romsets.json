@@ -1725,6 +1725,173 @@
    }
   },
   {
+   "name": "ridgerac",
+   "title": "Ridge Racer",
+   "version": "World, RR2 Ver.B",
+   "extracted_dir": "ridgerac/extracted",
+   "files": [
+    {
+     "name": "c74.bin",
+     "size": 16384,
+     "crc32": "a3dce360",
+     "md5": "c78a2c4d6071a227e6d49bc009ef7600",
+     "mame_zip": "namcoc74"
+    },
+    {
+     "name": "rr1ccrh.bin",
+     "size": 524288,
+     "crc32": "dd332fd5",
+     "md5": "82f55379dc6334963b3cfabde3f22637"
+    },
+    {
+     "name": "rr1ccrl.bin",
+     "size": 2097152,
+     "crc32": "6092d181",
+     "md5": "e882435378112791ddf3b00942d9dc21"
+    },
+    {
+     "name": "rr1cg0.bin",
+     "size": 2097152,
+     "crc32": "b557a795",
+     "md5": "cbd59e66e6e521609751115cf580b738"
+    },
+    {
+     "name": "rr1cg1.bin",
+     "size": 2097152,
+     "crc32": "0fa212d9",
+     "md5": "8d9820376d6bfc6f1bbe005614022f41"
+    },
+    {
+     "name": "rr1cg2.bin",
+     "size": 2097152,
+     "crc32": "18e2d2bd",
+     "md5": "117f80714e195f59b090561e1507bd34"
+    },
+    {
+     "name": "rr1cg3.bin",
+     "size": 2097152,
+     "crc32": "9564488b",
+     "md5": "e12a7274cbd602b9bd113cad6382e8e7"
+    },
+    {
+     "name": "rr1data.6r",
+     "size": 524288,
+     "crc32": "18f5f748",
+     "md5": "3c64c68076abd7514a64c1ea2fe62831"
+    },
+    {
+     "name": "rr1gam.2d",
+     "size": 256,
+     "crc32": "b2161bce",
+     "md5": "8554aa5b8d9b2bfac5222d3391de25f0"
+    },
+    {
+     "name": "rr1gam.3d",
+     "size": 256,
+     "crc32": "b2161bce",
+     "md5": "8554aa5b8d9b2bfac5222d3391de25f0"
+    },
+    {
+     "name": "rr1gam.4d",
+     "size": 256,
+     "crc32": "b2161bce",
+     "md5": "8554aa5b8d9b2bfac5222d3391de25f0"
+    },
+    {
+     "name": "rr1potl0.5b",
+     "size": 524288,
+     "crc32": "3ac193e3",
+     "md5": "e4a18dc69b53f513523ea228cec5e4b7"
+    },
+    {
+     "name": "rr1potl1.4b",
+     "size": 524288,
+     "crc32": "ac3ffba5",
+     "md5": "ca11ec8ec0ffc720da9058bdbc3fcfc6"
+    },
+    {
+     "name": "rr1potm0.5c",
+     "size": 524288,
+     "crc32": "42a3fa08",
+     "md5": "3f8518ea558c839b9c83ed8ccde2bd4a"
+    },
+    {
+     "name": "rr1potm1.4c",
+     "size": 524288,
+     "crc32": "1bc1ea7b",
+     "md5": "711042ac9c1efebf3776eee591c0a09d"
+    },
+    {
+     "name": "rr1potu0.5d",
+     "size": 524288,
+     "crc32": "5e367f72",
+     "md5": "8903b26e5d6152d3b457a81d33b6e09b"
+    },
+    {
+     "name": "rr1potu1.4d",
+     "size": 524288,
+     "crc32": "31d92475",
+     "md5": "eb2be2ed118b08ae504aee8aa09b52cc"
+    },
+    {
+     "name": "rr1wav0.10r",
+     "size": 1048576,
+     "crc32": "a8e85bde",
+     "md5": "ba86a607d7c62e4a0ff6e0ee0d1fc0fd"
+    },
+    {
+     "name": "rr1wav1.10p",
+     "size": 1048576,
+     "crc32": "35f47c8e",
+     "md5": "62e42209e389a279a0feefd2bba781cd"
+    },
+    {
+     "name": "rr1wav2.10n",
+     "size": 1048576,
+     "crc32": "3244cb59",
+     "md5": "5afd2d93813336df1831084dada05f07"
+    },
+    {
+     "name": "rr1wav3.10l",
+     "size": 1048576,
+     "crc32": "c4cda1a7",
+     "md5": "aa964e446c318d29617055bf78240657"
+    },
+    {
+     "name": "rr2_prgllb.4d",
+     "size": 524288,
+     "crc32": "d50d4fa0",
+     "md5": "0c7805ebf1afcd1008ca33b7c4b6fd48"
+    },
+    {
+     "name": "rr2_prglmb.2d",
+     "size": 524288,
+     "crc32": "6a266f42",
+     "md5": "a8eacba8a2f8c9ed7ae726d6512bccb4"
+    },
+    {
+     "name": "rr2_prgumb.8d",
+     "size": 524288,
+     "crc32": "64c3aff1",
+     "md5": "0785b5ec07df9ecc2f1ff069499ec25b"
+    },
+    {
+     "name": "rr2_prguub.6d",
+     "size": 524288,
+     "crc32": "e6ff0b8d",
+     "md5": "d98fcbda8108967937ec1431a531047b"
+    }
+   ],
+   "setup": {
+    "script": "acedriver/tools/setup_roms.py",
+    "args": [
+     "--game",
+     "ridgerac"
+    ],
+    "input": "folder"
+   }
+  },
+  {
    "name": "cybsled",
    "title": "Cyber Sled",
    "version": "World, CY2",

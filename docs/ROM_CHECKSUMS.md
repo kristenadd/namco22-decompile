@@ -31,7 +31,7 @@ python3 tools/assemble_roms.py ~/roms ~/assembled --install   # ...then put ever
 `--install` runs each game's own `tools/setup_roms.py` on its assembled set, so the chips land in that game's `extracted/`
 folder and its program images (`*_main.bin` and so on) are built, the same as giving the script MAME's zips.
 
-Rave Racer's, Ace Driver's, Cyber Commando's and Ridge Racer 2's `c74.bin` (the sound chip's BIOS) comes from `namcoc74.zip`. The DSP's BIOS, `c71.bin` (MAME's `namcoc71`), is built into every System 22 game and
+Rave Racer's, Ace Driver's, Cyber Commando's, Ridge Racer's and Ridge Racer 2's `c74.bin` (the sound chip's BIOS) comes from `namcoc74.zip`. The DSP's BIOS, `c71.bin` (MAME's `namcoc71`), is built into every System 22 game and
 is not needed; if you have it, its MD5 is `223914888d9be9ffe07952d9aa4c4107` (CRC32 `47c623ab`).
 
 ## Prop Cycle
@@ -361,6 +361,38 @@ MAME set: `ridgera2` (World, RRS2) and `namcoc74`. Unpacked chips end up in `rid
 | `rrs2_prglm.2d` | 524288 | `6cf2fe15c5699c97f7e1d2ad2c407e9b` | `8e86f199` |
 | `rrs2_prgum.8d` | 524288 | `6353961b75b8a608ad5bf9dc542e6ba5` | `78c360b6` |
 | `rrs2_prguu.6d` | 524288 | `c9488dad6c3ca64afc02d62a43882a8c` | `60d6d4a4` |
+
+## Ridge Racer
+
+MAME set: `ridgerac` (World, RR2 Ver.B) and `namcoc74`. Unpacked chips end up in `ridgerac/extracted/`. 25 files.
+
+| File | Size | MD5 | CRC32 |
+|---|---:|---|---|
+| `c74.bin` | 16384 | `c78a2c4d6071a227e6d49bc009ef7600` | `a3dce360` |
+| `rr1ccrh.bin` | 524288 | `82f55379dc6334963b3cfabde3f22637` | `dd332fd5` |
+| `rr1ccrl.bin` | 2097152 | `e882435378112791ddf3b00942d9dc21` | `6092d181` |
+| `rr1cg0.bin` | 2097152 | `cbd59e66e6e521609751115cf580b738` | `b557a795` |
+| `rr1cg1.bin` | 2097152 | `8d9820376d6bfc6f1bbe005614022f41` | `0fa212d9` |
+| `rr1cg2.bin` | 2097152 | `117f80714e195f59b090561e1507bd34` | `18e2d2bd` |
+| `rr1cg3.bin` | 2097152 | `e12a7274cbd602b9bd113cad6382e8e7` | `9564488b` |
+| `rr1data.6r` | 524288 | `3c64c68076abd7514a64c1ea2fe62831` | `18f5f748` |
+| `rr1gam.2d` | 256 | `8554aa5b8d9b2bfac5222d3391de25f0` | `b2161bce` |
+| `rr1gam.3d` | 256 | `8554aa5b8d9b2bfac5222d3391de25f0` | `b2161bce` |
+| `rr1gam.4d` | 256 | `8554aa5b8d9b2bfac5222d3391de25f0` | `b2161bce` |
+| `rr1potl0.5b` | 524288 | `e4a18dc69b53f513523ea228cec5e4b7` | `3ac193e3` |
+| `rr1potl1.4b` | 524288 | `ca11ec8ec0ffc720da9058bdbc3fcfc6` | `ac3ffba5` |
+| `rr1potm0.5c` | 524288 | `3f8518ea558c839b9c83ed8ccde2bd4a` | `42a3fa08` |
+| `rr1potm1.4c` | 524288 | `711042ac9c1efebf3776eee591c0a09d` | `1bc1ea7b` |
+| `rr1potu0.5d` | 524288 | `8903b26e5d6152d3b457a81d33b6e09b` | `5e367f72` |
+| `rr1potu1.4d` | 524288 | `eb2be2ed118b08ae504aee8aa09b52cc` | `31d92475` |
+| `rr1wav0.10r` | 1048576 | `ba86a607d7c62e4a0ff6e0ee0d1fc0fd` | `a8e85bde` |
+| `rr1wav1.10p` | 1048576 | `62e42209e389a279a0feefd2bba781cd` | `35f47c8e` |
+| `rr1wav2.10n` | 1048576 | `5afd2d93813336df1831084dada05f07` | `3244cb59` |
+| `rr1wav3.10l` | 1048576 | `aa964e446c318d29617055bf78240657` | `c4cda1a7` |
+| `rr2_prgllb.4d` | 524288 | `0c7805ebf1afcd1008ca33b7c4b6fd48` | `d50d4fa0` |
+| `rr2_prglmb.2d` | 524288 | `a8eacba8a2f8c9ed7ae726d6512bccb4` | `6a266f42` |
+| `rr2_prgumb.8d` | 524288 | `0785b5ec07df9ecc2f1ff069499ec25b` | `64c3aff1` |
+| `rr2_prguub.6d` | 524288 | `d98fcbda8108967937ec1431a531047b` | `e6ff0b8d` |
 
 ## Cyber Sled
 
