@@ -122,10 +122,11 @@ for G in "${GAMES[@]}"; do
     [ -n "$(ls -A "$DIR/extracted" 2>/dev/null)" ] || fail "$NAME: $DIR/extracted/ is empty -- its programs are translated from the ROMs at build time (docs/ROM_SETUP.md)"
     case "$DIR" in tc2|crszone|aking) [ -f "$DIR/sub.bin" ] || ( cd "$DIR" && python3 tools/make_prog.py extracted >/dev/null ) ;; esac
     echo "--- $NAME ($MODE, $IOS_GL)"
+    ICON=$(python3 packaging/steamgriddb.py icon "$SHORT") || ICON=""     # SteamGridDB's with your API key, else the Linux one
     CFG=(-S packaging/ios "${IOSFLAGS[@]}" -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_EXE_LINKER_FLAGS="$SDL_LDFLAGS"
          -DIOS_DEPS="$P" -DIOS_GL4ES_SRC="$DEPS/gl4es" -DGAME_DIR="$DIR" -DGAME_TARGET="$TGT" -DIOS_NAME="$NAME"
          -DIOS_BUNDLE_ID="io.github.namco2x.$BID${BUNDLE_SUFFIX:+.$BUNDLE_SUFFIX}" -DIOS_ZIPS="${ZIPS// /;}" -DIOS_EXTRA_ZIPS="${EXTRA// /;}"
-         -DIOS_ARGS="${ARGS// /;}" -DIOS_TOUCH="$TOUCH" -DIOS_ENV="${ENVV// /;}" -DIOS_VERSION="$VERSION" -DIOS_GL=$IOS_GL "${MGL[@]}")
+         -DIOS_ARGS="${ARGS// /;}" -DIOS_TOUCH="$TOUCH" -DIOS_ENV="${ENVV// /;}" -DIOS_VERSION="$VERSION" -DIOS_GL=$IOS_GL -DIOS_ICON="$ICON" "${MGL[@]}")
     if [ "$MODE" = xcode ]; then
         rm -rf "build-ios/$SHORT-xcode/CMakeCache.txt" "build-ios/$SHORT-xcode/CMakeFiles"
         # the compiler checks build a static library: an app would have to be signed before a team is chosen

@@ -118,11 +118,14 @@ exec "\$HERE/namco-2x-launch" $KEY "\$@"
 RUN
     chmod 755 "$APP/Contents/MacOS/$EXE" "$APP/Contents/MacOS/namco-2x-launch"
     ICONKEY=""
-    if [ -f "packaging/linux/pkg/$ICON.png" ]; then       # the Linux icon (256 px) as an .icns
+    # the SteamGridDB icon (1024 px; packaging/steamgriddb.py, with your API key), else the Linux one (256 px)
+    ISRC=$(python3 packaging/steamgriddb.py icon "$short") || ISRC="packaging/linux/pkg/$ICON.png"
+    if [ -f "$ISRC" ]; then
+        IMAX=$(sips -g pixelWidth "$ISRC" | awk '/pixelWidth/ {print $2}')
         IS=$(mktemp -d)/icon.iconset; mkdir -p "$IS"
-        for s in 16 32 128 256; do
-            sips -z $s $s "packaging/linux/pkg/$ICON.png" --out "$IS/icon_${s}x${s}.png" >/dev/null
-            d=$((s * 2)); [ $d -le 256 ] && sips -z $d $d "packaging/linux/pkg/$ICON.png" --out "$IS/icon_${s}x${s}@2x.png" >/dev/null
+        for s in 16 32 128 256 512; do
+            [ $s -le "$IMAX" ] && sips -s format png -z $s $s "$ISRC" --out "$IS/icon_${s}x${s}.png" >/dev/null
+            d=$((s * 2)); [ $d -le "$IMAX" ] && sips -s format png -z $d $d "$ISRC" --out "$IS/icon_${s}x${s}@2x.png" >/dev/null
         done
         iconutil -c icns "$IS" -o "$APP/Contents/Resources/icon.icns" && ICONKEY="<key>CFBundleIconFile</key><string>icon</string>"
     fi

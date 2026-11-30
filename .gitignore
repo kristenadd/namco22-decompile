@@ -127,3 +127,4 @@ __pycache__/
 /build-mac/
 /build-ios/
 /apple-release/
+/build-icons/

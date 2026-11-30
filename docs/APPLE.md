@@ -109,6 +109,38 @@ desktop; once one is used the touch controls hide, and touching the screen bring
 For devices, Rave Racer's Xcode project (`--xcode`) builds for iPhone/iPad (iOS 15 or later); running it on a device
 needs your signing team and has not been tried yet.
 
+## App icons from SteamGridDB
+
+Each game is linked to its [SteamGridDB](https://www.steamgriddb.com) entry in `packaging/steamgriddb.tsv` (the
+`id` column: `https://www.steamgriddb.com/game/<id>`). With a SteamGridDB API key (free, from your SteamGridDB
+account: Preferences, API), both build scripts use that game's SteamGridDB icon for the app, at 1024 px:
+
+```bash
+python3 packaging/steamgriddb.py key
+```
+
+The command asks for the key (or takes it on standard input), checks it with SteamGridDB, and stores it in
+`~/.config/namco-2x-systems/steamgriddb.key` (readable only by you). `STEAMGRIDDB_API_KEY` in the environment takes
+precedence. The first build of each game downloads its icon into `build-icons/<game>.png` (with a `.txt` next to it
+naming the artwork's page and author), and later builds reuse it; `steamgriddb.py icon <game> --refresh` fetches it
+again. The icon chosen is SteamGridDB's highest-scored static square PNG icon, else a square grid; a non-square image
+is centred on black.
+
+A game with no id, or a build with no key or no network, gets the Linux icon (`packaging/linux/pkg/*.png`, 256 px)
+instead; the build never fails over an icon. To link the games that have no id yet:
+
+```bash
+python3 packaging/steamgriddb.py lookup           # the SteamGridDB matches for each, the best one starred
+python3 packaging/steamgriddb.py lookup --write   # put the starred ids in packaging/steamgriddb.tsv
+```
+
+The best match is the one with the same name whose release year is nearest the arcade's; check it on its page before
+committing the table. The images are the SteamGridDB artists' work: they stay in `build-icons/` (ignored by git) and in
+the apps you build, never in the repository.
+
+On iOS the icon is an asset catalog that `packaging/ios/CMakeLists.txt` compiles with `actool` when CMake configures
+(the same for `--sim`, `--device` and `--xcode`); before this the iOS apps had no icon.
+
 ## How it works
 
 ### Compiling with clang

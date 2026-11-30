@@ -24,6 +24,7 @@ set(IOS_VERSION "dev" CACHE STRING "version")
 set(IOS_GL "eagl" CACHE STRING "OpenGL ES underneath gl4es: eagl (Apple's) or metalangle (MetalANGLE, on Metal)")
 set(IOS_METALANGLE_SRC "" CACHE PATH "MetalANGLE's source tree (IOS_GL=metalangle)")
 set(IOS_METALANGLE_LIB "" CACHE PATH "MetalANGLE's built static libraries for this SDK (IOS_GL=metalangle)")
+set(IOS_ICON "" CACHE FILEPATH "the app icon: a square PNG, 1024 px best (build-ios.sh: packaging/steamgriddb.py)")
 set(IOS_MIN 15.0)
 foreach(v GAME_DIR GAME_TARGET IOS_NAME IOS_BUNDLE_ID IOS_DEPS IOS_GL4ES_SRC)
   if(NOT ${v})
@@ -103,3 +104,41 @@ set_target_properties(${GAME_TARGET} PROPERTIES
     XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET ${IOS_MIN}
     XCODE_ATTRIBUTE_CODE_SIGN_STYLE Automatic
     XCODE_ATTRIBUTE_ENABLE_BITCODE NO)
+
+# the app icon: one 1024 px PNG (build-ios.sh gives packaging/steamgriddb.py's) in an asset catalog, compiled by actool
+# when CMake configures; what it makes (Assets.car, the AppIcon PNGs) goes into the bundle as resources, and the icon keys
+# it reports go into Info.plist. The same for Xcode and the command-line generators.
+if(IOS_ICON AND EXISTS "${IOS_ICON}")
+  set(XC ${CMAKE_BINARY_DIR}/icon/Assets.xcassets)
+  set(XO ${CMAKE_BINARY_DIR}/icon/out)
+  file(REMOVE_RECURSE ${CMAKE_BINARY_DIR}/icon)
+  file(MAKE_DIRECTORY ${XC}/AppIcon.appiconset ${XO})
+  execute_process(COMMAND sips -s format png -z 1024 1024 ${IOS_ICON} --out ${XC}/AppIcon.appiconset/icon.png
+                  OUTPUT_QUIET RESULT_VARIABLE rc)
+  if(NOT rc EQUAL 0)
+    message(FATAL_ERROR "could not make the icon from ${IOS_ICON}")
+  endif()
+  file(WRITE ${XC}/Contents.json "{\"info\":{\"author\":\"xcode\",\"version\":1}}\n")
+  file(WRITE ${XC}/AppIcon.appiconset/Contents.json
+       "{\"images\":[{\"filename\":\"icon.png\",\"idiom\":\"universal\",\"platform\":\"ios\",\"size\":\"1024x1024\"}],"
+       "\"info\":{\"author\":\"xcode\",\"version\":1}}\n")
+  if(CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")       # CMake has made the SDK name a path by now
+    set(ICON_PLATFORM iphonesimulator)
+  else()
+    set(ICON_PLATFORM iphoneos)
+  endif()
+  execute_process(COMMAND xcrun actool --compile ${XO} --platform ${ICON_PLATFORM}
+                          --minimum-deployment-target ${IOS_MIN} --target-device iphone --target-device ipad
+                          --app-icon AppIcon --output-partial-info-plist ${CMAKE_BINARY_DIR}/icon/info.plist
+                          --output-format human-readable-text ${XC}
+                  OUTPUT_FILE ${CMAKE_BINARY_DIR}/icon/actool.log ERROR_FILE ${CMAKE_BINARY_DIR}/icon/actool.log
+                  RESULT_VARIABLE rc)
+  if(NOT rc EQUAL 0)
+    message(FATAL_ERROR "actool failed: ${CMAKE_BINARY_DIR}/icon/actool.log")
+  endif()
+  execute_process(COMMAND /usr/libexec/PlistBuddy -c "Merge ${CMAKE_BINARY_DIR}/icon/info.plist" ${CMAKE_BINARY_DIR}/Info.plist
+                  OUTPUT_QUIET)
+  file(GLOB ICON_FILES ${XO}/*)
+  target_sources(${GAME_TARGET} PRIVATE ${ICON_FILES})
+  set_source_files_properties(${ICON_FILES} TARGET_DIRECTORY ${GAME_TARGET} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+endif()
