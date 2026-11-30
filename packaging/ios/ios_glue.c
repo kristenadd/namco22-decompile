@@ -78,3 +78,11 @@ void *namco_ios_gl_get_proc_address(const char *name)
 {
     return gl4es_GetProcAddress(name);
 }
+
+/* the rest of the routed calls: SDL's own, on its EAGL context */
+int namco_ios_gl_make_current(SDL_Window *win, SDL_GLContext c) { return SDL_GL_MakeCurrent(win, c); }
+void namco_ios_gl_delete_context(SDL_GLContext c) { SDL_GL_DeleteContext(c); }
+void namco_ios_gl_get_drawable_size(SDL_Window *win, int *w, int *h) { SDL_GL_GetDrawableSize(win, w, h); }
+SDL_Window *namco_ios_gl_get_current_window(void) { return SDL_GL_GetCurrentWindow(); }
+int namco_ios_gl_set_swap_interval(int interval) { return SDL_GL_SetSwapInterval(interval); }
+int namco_ios_gl_get_swap_interval(void) { return SDL_GL_GetSwapInterval(); }

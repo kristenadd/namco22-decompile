@@ -141,6 +141,23 @@ and only adds to its target.
   OpenGL ES calls keep the system's. `ios_glue.c` asks SDL for an OpenGL ES 2 context, starts gl4es on it, tells gl4es
   that SDL's framebuffer is the screen (`ios_gl4es_main_fbo.c`), and around each swap flushes gl4es, binds SDL's
   color buffer for the present and commits Core Animation (the game's loop never lets the run loop do it).
+* **MetalANGLE** (`IOS_GL=metalangle packaging/ios/build-ios.sh ...`): gl4es runs on
+  [MetalANGLE](https://github.com/kakashidinho/metalangle) (OpenGL ES on Metal) instead of Apple's deprecated OpenGL ES.
+  The script downloads it at a pinned revision and builds its static library the first time. SDL 2 can make only EAGL
+  contexts, so on this path SDL makes no GL context at all: `ios_mgl.m` puts an `MGLLayer` over SDL's view (which keeps
+  touch, rotation and the scene), presents it, and answers the `SDL_GL_*` calls `ios_prefix.h` routes (drawable size,
+  make current, swap interval). MetalANGLE goes first on the link line, ahead of the OpenGLES framework SDL's flags
+  name, so its own GL calls stay inside it. Measured with Ridge Racer on an iPhone 18 Pro Max (85 s each, 120 Hz):
+
+  | | missed refreshes (> 20 ms) per 600 frames | work per frame |
+  |---|---|---|
+  | Apple's OpenGL ES (`IOS_GL=eagl`, the default) | 52–154 | 9.3–15.2 ms |
+  | MetalANGLE | 2–11 | 3.4–4.9 ms |
+
+  The other games have not been run on MetalANGLE yet.
+* **120 Hz.** `Info.plist` sets `CADisableMinimumFrameDurationOnPhone`: without it an iPhone app is held to 60 Hz while
+  SDL reports a ProMotion screen's 120, and the engine's Auto picture rate showed 120 pictures a second into a 60 Hz
+  composite (about 30 reached the screen, unevenly).
 * **Start-up** (`ios_main.m`). The app's Documents folder is the game's folder; the ROM import screen; the audio session,
   landscape, the home indicator; then the game's own `main()` (renamed `namco_game_main` by `ios_prefix.h`) with the
   arguments the desktop launcher passes.
@@ -156,9 +173,10 @@ and only adds to its target.
   game's `extracted/` folder there. Nothing of the kind runs on the device. The ROM *setup* the device needs (unpacking
   the zips by CRC into `extracted/`) is the games' own C code (`engine/romzip.c` and each game's chip table); the
   `*_main.bin` images `setup_roms.py` builds are used only by the development tools, not by the games.
-* **OpenGL is deprecated** on Apple platforms but still present (macOS: OpenGL 2.1; iOS: OpenGL ES, under gl4es). A Metal
-  path would mean either ANGLE/MetalANGLE (OpenGL ES on Metal) under gl4es, or a Metal back end for the engine's
-  renderer (`engine/quad_gl.c`, `render_target.c`, `post_gl.c` and the per-game GL files).
+* **OpenGL is deprecated** on Apple platforms but still present (macOS: OpenGL 2.1; iOS: OpenGL ES, under gl4es). On iOS
+  MetalANGLE (above) already puts it on Metal. On macOS Apple's OpenGL already runs on Metal on Apple silicon and the
+  games keep 59.9 Hz with about 2 ms of work a frame, so MetalANGLE (which would also need gl4es there) is not used. A
+  native Metal path would be a Metal back end for the engine's renderer (`engine/quad_gl.c`, `render_target.c`, `post_gl.c` and the per-game GL files).
 * **Paths.** Everything is relative to the working folder, which the launchers set: the per-game Application Support
   folder on macOS, Documents on iOS.
 * **Online and LAN play** use plain UDP sockets, which iOS allows (the app declares local-network use); not tested on iOS.
@@ -178,7 +196,8 @@ and only adds to its target.
 4. **Gun and trackball games:** a tap aims and fires; add an on-screen trigger/pedal for Time Crisis's foot pedal, and a
    drag-to-roll trackball for Armadillo Racing.
 5. **Per-game touch layouts** labelled with each game's own button names (from its pad bindings).
-6. **Performance on devices:** the Simulator renders OpenGL ES in software; check frame times on an iPhone/iPad and
-   lower the render target there if needed.
+6. **Performance on devices:** the Simulator renders OpenGL ES in software. Ridge Racer is measured on an iPhone 18 Pro
+   Max (above); with MetalANGLE a few hitches a minute remain (spikes of 30-90 ms, possibly first-use shader or texture
+   work): find them, and measure the other games.
 7. **One launcher app** holding every game is possible later (each game is a separate program today; they would need
    their globals and `main` namespaced), but one app per game matches the other platforms.

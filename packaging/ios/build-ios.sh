@@ -8,6 +8,8 @@
 #   --device   for an iPhone / iPad: signed with your Apple ID's team (TEAM=XXXXXXXXXX, from Xcode > Settings > Accounts)
 #   --xcode    write an Xcode project per game instead (build-ios/<game>-xcode/), to sign, run and debug from Xcode
 #   GAME       folder names: raverace (the default), propcycle, tokyowar, ... -- as in packaging/macos/build-macos.sh
+#   IOS_GL=metalangle   OpenGL ES on Metal (MetalANGLE) under gl4es instead of Apple's deprecated OpenGL ES; downloaded
+#                       and built the first time (a few minutes). The default is IOS_GL=eagl, Apple's.
 #
 # As for the desktop builds, each game's sound and master-DSP programs are translated from its ROMs at BUILD time, so a
 # game is built only when its extracted/ folder holds its ROMs (see docs/ROM_SETUP.md). The app ships NO game data: the
@@ -66,7 +68,30 @@ if [ ! -f "$P/lib/libgl4es.a" ]; then
     cmake --build "$P-gl4es" -j"$JOBS" >/dev/null
     mkdir -p "$P/lib"; cp "$DEPS/gl4es/lib/libGL.a" "$P/lib/libgl4es.a"
 fi
+IOS_GL=${IOS_GL:-eagl}
+MGL=()
+if [ "$IOS_GL" = metalangle ]; then
+    MGL_REV=ec925142edeb1da3158fd8710ecc6dc2fb1f1f97      # kakashidinho/metalangle master, 2023-02-11
+    if [ ! -d "$DEPS/metalangle/.git" ]; then
+        echo "Downloading MetalANGLE..."
+        git clone -q https://github.com/kakashidinho/metalangle "$DEPS/metalangle"
+    fi
+    ( cd "$DEPS/metalangle" && git checkout -q "$MGL_REV" )
+    [ -d "$DEPS/metalangle/third_party/glslang/src/.git" ] || bash "$DEPS/metalangle/ios/xcode/fetchDependencies.sh" >/dev/null
+    if [ ! -f "$P/metalangle/Release-$SDK/libMetalANGLE_static.a" ]; then
+        echo "Building MetalANGLE for $SDK (a few minutes)..."
+        xcodebuild -project "$DEPS/metalangle/ios/xcode/OpenGLES.xcodeproj" -target MetalANGLE_static -configuration Release \
+            -sdk $SDK ARCHS=arm64 ONLY_ACTIVE_ARCH=NO IPHONEOS_DEPLOYMENT_TARGET=$IOS_MIN SYMROOT="$P/metalangle" build >"$P-metalangle.log" 2>&1 \
+            || fail "MetalANGLE did not build (see $P-metalangle.log)"
+    fi
+    MGL=(-DIOS_GL=metalangle -DIOS_METALANGLE_SRC="$DEPS/metalangle" -DIOS_METALANGLE_LIB="$P/metalangle/Release-$SDK")
+elif [ "$IOS_GL" != eagl ]; then
+    fail "IOS_GL=$IOS_GL: eagl or metalangle"
+fi
 SDL_LDFLAGS=$(PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$P/lib/pkgconfig" pkg-config --static --libs sdl2)
+# SDL's flags name Apple's OpenGLES framework (its EAGL code, unused here): MetalANGLE goes first on the link line, or the
+# linker takes Apple's gl* for every call MetalANGLE's own code (MGLLayer) makes by name
+[ "$IOS_GL" = metalangle ] && SDL_LDFLAGS="$P/metalangle/Release-$SDK/libMetalANGLE_static.a $SDL_LDFLAGS"
 
 # --- the games -----------------------------------------------------------------------------------------------------
 # folder | target | name | bundle id suffix | MAME zips | optional zips | command line | touch layout | environment
@@ -94,11 +119,11 @@ for G in "${GAMES[@]}"; do
     DIR=$SHORT; [ "$SHORT" = propcycle ] && DIR=.
     [ -n "$(ls -A "$DIR/extracted" 2>/dev/null)" ] || fail "$NAME: $DIR/extracted/ is empty -- its programs are translated from the ROMs at build time (docs/ROM_SETUP.md)"
     case "$DIR" in tc2|crszone|aking) [ -f "$DIR/sub.bin" ] || ( cd "$DIR" && python3 tools/make_prog.py extracted >/dev/null ) ;; esac
-    echo "--- $NAME ($MODE)"
+    echo "--- $NAME ($MODE, $IOS_GL)"
     CFG=(-S packaging/ios "${IOSFLAGS[@]}" -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_EXE_LINKER_FLAGS="$SDL_LDFLAGS"
          -DIOS_DEPS="$P" -DIOS_GL4ES_SRC="$DEPS/gl4es" -DGAME_DIR="$DIR" -DGAME_TARGET="$TGT" -DIOS_NAME="$NAME"
          -DIOS_BUNDLE_ID="io.github.namco2x.$BID${BUNDLE_SUFFIX:+.$BUNDLE_SUFFIX}" -DIOS_ZIPS="${ZIPS// /;}" -DIOS_EXTRA_ZIPS="${EXTRA// /;}"
-         -DIOS_ARGS="${ARGS// /;}" -DIOS_TOUCH="$TOUCH" -DIOS_ENV="${ENVV// /;}" -DIOS_VERSION="$VERSION")
+         -DIOS_ARGS="${ARGS// /;}" -DIOS_TOUCH="$TOUCH" -DIOS_ENV="${ENVV// /;}" -DIOS_VERSION="$VERSION" -DIOS_GL=$IOS_GL "${MGL[@]}")
     if [ "$MODE" = xcode ]; then
         rm -rf "build-ios/$SHORT-xcode/CMakeCache.txt" "build-ios/$SHORT-xcode/CMakeFiles"
         # the compiler checks build a static library: an app would have to be signed before a team is chosen

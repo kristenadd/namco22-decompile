@@ -71,7 +71,7 @@ static void push_state(void)
 
 static float aspect_of(void)
 {
-    SDL_Window *w = SDL_GL_GetCurrentWindow(); int ww = 4, wh = 3;
+    SDL_Window *w = namco_ios_gl_get_current_window(); int ww = 4, wh = 3;
     if (w) SDL_GetWindowSize(w, &ww, &wh);
     return wh > 0 ? (float)ww / (float)wh : 4.0f / 3.0f;
 }
@@ -210,7 +210,7 @@ void namco_ios_touch_draw(SDL_Window *win)
 {
     if (!vjs || hidden) return;
     int dw = 0, dh = 0;
-    SDL_GL_GetDrawableSize(win, &dw, &dh);
+    namco_ios_gl_get_drawable_size(win, &dw, &dh);
     if (dw <= 0 || dh <= 0) return;
     GLint prog = 0, fbo = 0, active = 0;
     glGetIntegerv(GL_CURRENT_PROGRAM, &prog);

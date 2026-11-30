@@ -21,6 +21,9 @@ set(IOS_TOUCH "pad" CACHE STRING "touch layout: pad or gun")
 set(IOS_DEPS "" CACHE PATH "SDL2 and gl4es built for this SDK (build-ios.sh)")
 set(IOS_GL4ES_SRC "" CACHE PATH "gl4es's source tree (its headers)")
 set(IOS_VERSION "dev" CACHE STRING "version")
+set(IOS_GL "eagl" CACHE STRING "OpenGL ES underneath gl4es: eagl (Apple's) or metalangle (MetalANGLE, on Metal)")
+set(IOS_METALANGLE_SRC "" CACHE PATH "MetalANGLE's source tree (IOS_GL=metalangle)")
+set(IOS_METALANGLE_LIB "" CACHE PATH "MetalANGLE's built static libraries for this SDK (IOS_GL=metalangle)")
 set(IOS_MIN 15.0)
 foreach(v GAME_DIR GAME_TARGET IOS_NAME IOS_BUNDLE_ID IOS_DEPS IOS_GL4ES_SRC)
   if(NOT ${v})
@@ -54,14 +57,28 @@ target_compile_definitions(namco_ios_gl4es_fbo PRIVATE NOX11 NOEGL NO_GBM STATIC
 # --- the game, from its own CMakeLists ----------------------------------------------------------------------------
 add_subdirectory(${ROOT}/${GAME_DIR} game)
 
-target_sources(${GAME_TARGET} PRIVATE ${IOS_DIR}/ios_main.m ${IOS_DIR}/ios_glue.c ${IOS_DIR}/ios_touch.c)
-set_source_files_properties(${IOS_DIR}/ios_main.m ${IOS_DIR}/ios_glue.c ${IOS_DIR}/ios_touch.c
+if(IOS_GL STREQUAL "metalangle")
+  if(NOT IOS_METALANGLE_SRC OR NOT IOS_METALANGLE_LIB)
+    message(FATAL_ERROR "IOS_GL=metalangle needs IOS_METALANGLE_SRC and IOS_METALANGLE_LIB: use packaging/ios/build-ios.sh")
+  endif()
+  set(IOS_GL_SRC ${IOS_DIR}/ios_mgl.m)
+  set(IOS_GL_LIBS ${IOS_METALANGLE_LIB}/libMetalANGLE_static.a "-framework Metal" "-framework IOSurface" "-framework CoreGraphics" "-lc++")
+else()
+  set(IOS_GL_SRC ${IOS_DIR}/ios_glue.c)
+  set(IOS_GL_LIBS "-framework OpenGLES")
+endif()
+target_sources(${GAME_TARGET} PRIVATE ${IOS_DIR}/ios_main.m ${IOS_GL_SRC} ${IOS_DIR}/ios_touch.c)
+set_source_files_properties(${IOS_DIR}/ios_main.m ${IOS_GL_SRC} ${IOS_DIR}/ios_touch.c
     TARGET_DIRECTORY ${GAME_TARGET} PROPERTIES COMPILE_DEFINITIONS NAMCO_IOS_SHIM_IMPL)
 set_source_files_properties(${IOS_DIR}/ios_main.m TARGET_DIRECTORY ${GAME_TARGET} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+if(IOS_GL STREQUAL "metalangle")
+  set_source_files_properties(${IOS_GL_SRC} TARGET_DIRECTORY ${GAME_TARGET} PROPERTIES
+      COMPILE_OPTIONS "-fobjc-arc;-I${IOS_METALANGLE_SRC}/ios/xcode/MGLKit;-I${IOS_METALANGLE_SRC}/include")
+endif()
 target_include_directories(${GAME_TARGET} PRIVATE ${IOS_DIR} ${ROOT}/include/apple)
 # (appended to the property: the games' CMakeLists use both the plain and the keyword target_link_libraries form)
 set_property(TARGET ${GAME_TARGET} APPEND PROPERTY LINK_LIBRARIES namco_ios_gl4es_fbo ${IOS_DEPS}/lib/libgl4es.a
-    "-framework UIKit" "-framework UniformTypeIdentifiers" "-framework OpenGLES" "-framework QuartzCore")
+    "-framework UIKit" "-framework UniformTypeIdentifiers" ${IOS_GL_LIBS} "-framework QuartzCore")
 
 # --- the app bundle ------------------------------------------------------------------------------------------------
 function(xml_strings out)

@@ -14,6 +14,9 @@
   <key>CFBundleVersion</key><string>@IOS_VERSION@</string>
   <key>LSRequiresIPhoneOS</key><true/>
   <key>MinimumOSVersion</key><string>@IOS_MIN@</string>
+  <!-- ProMotion: without this an iPhone app is held to 60 Hz while SDL reports the screen's 120, and the engine's Auto
+       picture rate (engine/eng_vsync.h) then shows 120 a second into a 60 Hz composite: uneven drops, a stutter -->
+  <key>CADisableMinimumFrameDurationOnPhone</key><true/>
   <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
   <key>UILaunchScreen</key><dict><key>UIColorName</key><string></string></dict>
   <key>UIApplicationSceneManifest</key>
