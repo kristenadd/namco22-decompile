@@ -418,6 +418,7 @@ int main(int argc, char **argv)
     int use_gl = 1;                             /* the game: always the engine */
 #endif
     if (argc == 1) windowed = -1;               /* started with no arguments (a double-click): play */
+    { const char *e = getenv("RR_PERFLOG"); if (e && *e) { perflog = fopen(e, "w"); perf_on = perflog != NULL; } }
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--frames") && i + 1 < argc) max_frames = (uint32_t)atoi(argv[++i]);
         else if (!strcmp(argv[i], "--dump") && i + 1 < argc) dump_dir = argv[++i];
@@ -432,6 +433,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--perf")) perf_on = 1;
         else if (!strcmp(argv[i], "--sndsweep") && i + 1 < argc) sweep_arg(argv[++i]);
         else if (!strcmp(argv[i], "--perflog") && i + 1 < argc) { perflog = fopen(argv[++i], "w"); perf_on = perflog != NULL; }
+        /* (RR_PERFLOG=<file> below: the same, where there is no command line to add to -- the iOS apps) */
         else if (!strcmp(argv[i], "--gl")) use_gl = 1;
 #ifdef RR_ORACLE
         else if (!strcmp(argv[i], "--sw")) use_gl = 0;

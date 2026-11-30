@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <math.h>
+#include <time.h>
 
 /* ========== Texture Lookup Pipeline ========== */
 
@@ -341,11 +342,14 @@ int tex_bake_atlas_active(void) { return atlas_on(); }
  * (tex_bake_commit). A scene change's hundreds of bakes become a handful of
  * uploads -- per-call, a glTexSubImage2D costs ~18 us on a Mesa/i965 mobile
  * driver, and 1700 of them were the 30 ms frame at Dirt Dash's race start. */
+double g_tex_upload_ns;                          /* time in tex_bake_commit's uploads, cumulative (the hosts' ENG_HITCH split) */
+static double commit_now_ns(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1e9 + t.tv_nsec; }
 void tex_bake_commit(GLuint tex)               /* upload tex's page if bakes dirtied it */
 {
     for (int i = 0; i < ap_n; i++) {
         apage *p = &apages[i];
         if (p->tex != tex || !p->ndr) continue;
+        const double c0 = commit_now_ns();
         glBindTexture(GL_TEXTURE_2D, tex);
         glPixelStorei(GL_UNPACK_ROW_LENGTH, ATLAS_DIM);
         if (p->ndr > 0) {
@@ -360,6 +364,7 @@ void tex_bake_commit(GLuint tex)               /* upload tex's page if bakes dir
         }
         glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
         p->ndr = 0; p->dirty_x0 = p->dirty_y0 = ATLAS_DIM; p->dirty_x1 = p->dirty_y1 = 0;
+        g_tex_upload_ns += commit_now_ns() - c0;
         return;
     }
 }

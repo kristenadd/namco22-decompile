@@ -155,6 +155,14 @@ and only adds to its target.
   | MetalANGLE (the default) | 2–11 | 3.4–4.9 ms |
 
   The other games have not been run on MetalANGLE yet.
+
+  **Texture uploads** (`patch_metalangle.py`, applied to the source the script downloads): on Apple GPUs MetalANGLE writes
+  `glTexSubImage2D` straight into a texture, and when the GPU is still using it -- the engine's texture atlas
+  (`engine/tex_bake.c`) uploads new slots of a page between the draws that use it -- it first waits for the GPU to finish
+  everything queued. The patch sends those uploads through MetalANGLE's staging-buffer blit instead (in order with the
+  draws, no wait). Ridge Racer in the iOS Simulator, about 100 s of attract mode: 71-84 frames over 20 ms, up to 450 ms,
+  before; 19, mostly 20-35 ms, after (`ENG_HITCH=20` prints each slow frame split into emulation, drawing, texture uploads
+  and swap; `RR_PERFLOG=<file>` is `--perflog` for the iOS apps).
 * **120 Hz.** `Info.plist` sets `CADisableMinimumFrameDurationOnPhone`: without it an iPhone app is held to 60 Hz while
   SDL reports a ProMotion screen's 120, and the engine's Auto picture rate showed 120 pictures a second into a 60 Hz
   composite (about 30 reached the screen, unevenly).

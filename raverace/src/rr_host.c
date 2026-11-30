@@ -826,7 +826,9 @@ bool rr_host_frame(void)
     /* the window may have been resized: keep the render size in step (a
      * native or widescreen size follows the window; it lands next frame) */
     apply_render_size();
+    const uint64_t t_host = eng_pace_ns();
     present_picture();
+    const uint64_t t_drawn = eng_pace_ns();
     if (rr_ui_is_open() || rr_ui_hint_active() || rr_ui_chat_active()) {            /* the menu over the game (or just the hint / chat) */
         int ow, oh; out_size(&ow, &oh);
         glViewport(0, 0, ow, oh);
@@ -889,6 +891,16 @@ bool rr_host_frame(void)
     eng_pace_before_swap(&pace_log);
     eng_vsync_want(&vs, g_cfg_fps);                  /* Display > Frame rate: a lock shows only some frames, or each one again */
     if (eng_vsync_show(&vs)) { eng_vsync_capture(&vs, win); SDL_GL_SwapWindow(win); }
+    { /* ENG_HITCH=<ms>: every frame whose work took longer, split up -- the emulation (and the scene's preparation) since the
+       * last frame ended, the drawing, and the swap (with the menu and the touch controls) */
+      extern double g_tex_upload_ns; extern double g_bake_texels; static double up0, tx0;
+      static double lim = -1; static unsigned hn; hn++; if (lim < 0) { const char *e = getenv("ENG_HITCH"); lim = e ? atof(e) : 0; }
+      const uint64_t t_swapped = eng_pace_ns();
+      if (lim > 0 && pace_log.work0 && t_swapped - pace_log.work0 > (uint64_t)(lim * 1e6))
+          fprintf(stderr, "[HITCH] frame %u: %.1f ms = emulate %.1f + draw %.1f (texture uploads %.1f; %.0f texels baked) + swap %.1f\n", hn,
+                  (t_swapped - pace_log.work0) / 1e6, (t_host - pace_log.work0) / 1e6, (t_drawn - t_host) / 1e6, (g_tex_upload_ns - up0) / 1e6,
+                  g_bake_texels - tx0, (t_swapped - t_drawn) / 1e6);
+      up0 = g_tex_upload_ns; tx0 = g_bake_texels; }
 
     /* pacing (engine/eng_vsync.h): vsync only while it BLOCKS -- re-measured every 50 frames, not only the first 60 (a window
      * minimised later, or the driver's vsync turned off, swaps at once: GitHub #26) -- otherwise sleep to the board's 59.906 Hz */

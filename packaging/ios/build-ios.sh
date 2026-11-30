@@ -78,7 +78,9 @@ if [ "$IOS_GL" = metalangle ]; then
     fi
     ( cd "$DEPS/metalangle" && git checkout -q "$MGL_REV" )
     [ -d "$DEPS/metalangle/third_party/glslang/src/.git" ] || bash "$DEPS/metalangle/ios/xcode/fetchDependencies.sh" >/dev/null
-    if [ ! -f "$P/metalangle/Release-$SDK/libMetalANGLE_static.a" ]; then
+    ( cd "$DEPS/metalangle" && git checkout -q -- src/libANGLE/renderer/metal/TextureMtl.mm )
+    python3 packaging/ios/patch_metalangle.py "$DEPS/metalangle" >/dev/null   # uploads without GPU waits (see the script)
+    if [ ! -f "$P/metalangle/Release-$SDK/libMetalANGLE_static.a" ] || [ packaging/ios/patch_metalangle.py -nt "$P/metalangle/Release-$SDK/libMetalANGLE_static.a" ]; then
         echo "Building MetalANGLE for $SDK (a few minutes)..."
         xcodebuild -project "$DEPS/metalangle/ios/xcode/OpenGLES.xcodeproj" -target MetalANGLE_static -configuration Release \
             -sdk $SDK ARCHS=arm64 ONLY_ACTIVE_ARCH=NO IPHONEOS_DEPLOYMENT_TARGET=$IOS_MIN SYMROOT="$P/metalangle" build >"$P-metalangle.log" 2>&1 \
