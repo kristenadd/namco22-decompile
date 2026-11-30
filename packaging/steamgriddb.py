@@ -132,11 +132,14 @@ def cmd_lookup(args):
 
 
 def square_png(src, dst):
-    """src (png/jpeg) -> dst: a SIZE x SIZE png (a non-square image is centred on black first)"""
-    w, h = [int(x) for x in subprocess.check_output(
-        ['sips', '-g', 'pixelWidth', '-g', 'pixelHeight', src], text=True).split()[-3::2]]
+    """src (png/jpeg/ico) -> dst: a SIZE x SIZE png (a non-square image is centred on black first)"""
     tmp = dst + '.tmp.png'
     subprocess.check_call(['sips', '-s', 'format', 'png', src, '--out', tmp], stdout=subprocess.DEVNULL)
+    w, h = [int(x) for x in subprocess.check_output(
+        ['sips', '-g', 'pixelWidth', '-g', 'pixelHeight', tmp], text=True).split()[-3::2]]
+    if min(w, h) < 128:                   # an .ico's sizes are known only now
+        os.remove(tmp)
+        raise RuntimeError('the icon is only %dx%d' % (w, h))
     if w != h:
         side = max(w, h)
         subprocess.check_call(['sips', '--padToHeightWidth', str(side), str(side), '--padColor', '000000', tmp],
@@ -146,13 +149,16 @@ def square_png(src, dst):
 
 
 def best_icon(gid, key):
-    """the SteamGridDB icon to use: a static square PNG/JPEG, highest score, largest -- else a square grid"""
+    """the SteamGridDB icon to use: a static square PNG, highest score, largest; else a Windows .ico (SteamGridDB
+    gives no size for those: square_png checks it); else a square grid"""
+    ICO = 'image/vnd.microsoft.icon'
     def pick(items):
-        items = [i for i in items if i.get('width') and i['width'] == i.get('height') and i['width'] >= 128
+        items = [i for i in items if (i.get('mime') == ICO or i.get('width') and i['width'] == i.get('height')
+                                      and i['width'] >= 128)
                  and not i.get('nsfw') and not i.get('humor') and not i.get('epilepsy')]
-        items.sort(key=lambda i: (i['width'] >= 512, i.get('score', 0), i['width']), reverse=True)
+        items.sort(key=lambda i: (i.get('mime') != ICO, i['width'] >= 512, i.get('score', 0), i['width']), reverse=True)
         return items[0] if items else None
-    i = pick(api('/icons/game/%s' % gid, key, types='static', mimes='image/png', nsfw='false', humor='false'))
+    i = pick(api('/icons/game/%s' % gid, key, types='static', mimes='image/png,' + ICO, nsfw='false', humor='false'))
     if not i:
         i = pick(api('/grids/game/%s' % gid, key, dimensions='1024x1024,512x512', types='static',
                      mimes='image/png,image/jpeg', nsfw='false', humor='false'))
@@ -191,8 +197,8 @@ def cmd_icon(args):
         with open(out[:-4] + '.txt', 'w') as f:       # where it came from (author, page) for the credits
             f.write('%s\nhttps://www.steamgriddb.com/%s/%s by %s\n' % (r['title'], 'icon' if '/icon/' in i['url'] else 'grid',
                                                                       i['id'], (i.get('author') or {}).get('name', '?')))
-        log('    icon: SteamGridDB %s %d (%dx%d) -> %s' % ('icon' if '/icon/' in i['url'] else 'grid', i['id'],
-                                                        i['width'], i['height'], os.path.relpath(out, TOP)))
+        log('    icon: SteamGridDB %s %d (%s) -> %s' % ('icon' if '/icon/' in i['url'] else 'grid', i['id'],
+                                                     i['mime'], os.path.relpath(out, TOP)))
         print(out)
     except (urllib.error.URLError, RuntimeError, subprocess.CalledProcessError, OSError, ValueError) as e:
         log('    icon: %s (SteamGridDB failed: %s)' % (os.path.relpath(fallback, TOP), e))

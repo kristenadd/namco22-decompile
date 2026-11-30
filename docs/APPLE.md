@@ -126,6 +126,11 @@ naming the artwork's page and author), and later builds reuse it; `steamgriddb.p
 again. The icon chosen is SteamGridDB's highest-scored static square PNG icon, else a square grid; a non-square image
 is centred on black.
 
+Linked: Prop Cycle, Rave Racer, Dirt Dash, Time Crisis, Ace Driver, Ridge Racer 2, Ridge Racer, Cyber Sled, Time
+Crisis II and Crisis Zone. SteamGridDB has no entry for Tokyo Wars, Armadillo Racing, Cyber Commando or Angler King, and
+only tall covers and wide banners (no square art) for Prop Cycle, Rave Racer and Ridge Racer 2, so those seven keep the
+Linux icon until someone uploads one. A Windows `.ico` (Crisis Zone's) is converted if it has a 128 px or larger image.
+
 A game with no id, or a build with no key or no network, gets the Linux icon (`packaging/linux/pkg/*.png`, 256 px)
 instead; the build never fails over an icon. To link the games that have no id yet:
 

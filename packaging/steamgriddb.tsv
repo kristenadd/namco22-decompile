@@ -2,17 +2,17 @@
 # packaging/steamgriddb.py fetches the icons; `steamgriddb.py lookup --write` fills an empty id from the API.
 # game: the build scripts' short name | id: SteamGridDB game id (empty: not linked yet) | fallback: packaging/linux/pkg/<fallback>.png | year | title
 game	id	fallback	year	title
-propcycle		propcycle	1996	Prop Cycle
-raverace		raveracer	1995	Rave Racer
+propcycle	5324823	propcycle	1996	Prop Cycle
+raverace	5435452	raveracer	1995	Rave Racer
 tokyowar		tokyowars	1996	Tokyo Wars
-dirtdash		dirtdash	1995	Dirt Dash
+dirtdash	5449226	dirtdash	1995	Dirt Dash
 adillor		armadilloracing	1997	Armadillo Racing
 timecris	5255393	timecrisis	1995	Time Crisis
-acedriver		acedriver	1994	Ace Driver
+acedriver	5435270	acedriver	1994	Ace Driver
 cybrcomm		cybercommando	1994	Cyber Commando
-ridgera2		ridgeracer2	1994	Ridge Racer 2
+ridgera2	5453533	ridgeracer2	1994	Ridge Racer 2
 ridgerac	37186	ridgeracer	1993	Ridge Racer
-cybsled		cybersled	1993	Cyber Sled
+cybsled	5293711	cybersled	1993	Cyber Sled
 tc2	38875	timecrisis2	1997	Time Crisis II
 crszone	35768	crisiszone	1999	Crisis Zone
 aking		anglerking	1998	Angler King
