@@ -8,8 +8,8 @@
 #   --device   for an iPhone / iPad: signed with your Apple ID's team (TEAM=XXXXXXXXXX, from Xcode > Settings > Accounts)
 #   --xcode    write an Xcode project per game instead (build-ios/<game>-xcode/), to sign, run and debug from Xcode
 #   GAME       folder names: raverace (the default), propcycle, tokyowar, ... -- as in packaging/macos/build-macos.sh
-#   IOS_GL=metalangle   OpenGL ES on Metal (MetalANGLE) under gl4es instead of Apple's deprecated OpenGL ES; downloaded
-#                       and built the first time (a few minutes). The default is IOS_GL=eagl, Apple's.
+#   IOS_GL=metalangle   (the default) OpenGL ES on Metal (MetalANGLE) under gl4es; downloaded and built the first time
+#                       (a few minutes). IOS_GL=eagl: Apple's deprecated OpenGL ES instead.
 #
 # As for the desktop builds, each game's sound and master-DSP programs are translated from its ROMs at BUILD time, so a
 # game is built only when its extracted/ folder holds its ROMs (see docs/ROM_SETUP.md). The app ships NO game data: the
@@ -68,7 +68,7 @@ if [ ! -f "$P/lib/libgl4es.a" ]; then
     cmake --build "$P-gl4es" -j"$JOBS" >/dev/null
     mkdir -p "$P/lib"; cp "$DEPS/gl4es/lib/libGL.a" "$P/lib/libgl4es.a"
 fi
-IOS_GL=${IOS_GL:-eagl}
+IOS_GL=${IOS_GL:-metalangle}
 MGL=()
 if [ "$IOS_GL" = metalangle ]; then
     MGL_REV=ec925142edeb1da3158fd8710ecc6dc2fb1f1f97      # kakashidinho/metalangle master, 2023-02-11

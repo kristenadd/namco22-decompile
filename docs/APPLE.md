@@ -73,7 +73,7 @@ packaging/ios/build-ios.sh raverace
 ```
 
 builds Rave Racer for the iOS Simulator and installs it on the running simulator (`SIM="iPad Pro 13-inch (M5)"` names
-another one). The first run downloads and builds SDL2 2.32.10 and gl4es for iOS (in `build-ios/deps/`).
+another one). The first run downloads and builds SDL2 2.32.10, gl4es and MetalANGLE for iOS (in `build-ios/deps/`).
 
 | | |
 |---|---|
@@ -141,7 +141,7 @@ and only adds to its target.
   OpenGL ES calls keep the system's. `ios_glue.c` asks SDL for an OpenGL ES 2 context, starts gl4es on it, tells gl4es
   that SDL's framebuffer is the screen (`ios_gl4es_main_fbo.c`), and around each swap flushes gl4es, binds SDL's
   color buffer for the present and commits Core Animation (the game's loop never lets the run loop do it).
-* **MetalANGLE** (`IOS_GL=metalangle packaging/ios/build-ios.sh ...`): gl4es runs on
+* **MetalANGLE** (the default; `IOS_GL=eagl packaging/ios/build-ios.sh ...` for Apple's OpenGL ES): gl4es runs on
   [MetalANGLE](https://github.com/kakashidinho/metalangle) (OpenGL ES on Metal) instead of Apple's deprecated OpenGL ES.
   The script downloads it at a pinned revision and builds its static library the first time. SDL 2 can make only EAGL
   contexts, so on this path SDL makes no GL context at all: `ios_mgl.m` puts an `MGLLayer` over SDL's view (which keeps
@@ -151,8 +151,8 @@ and only adds to its target.
 
   | | missed refreshes (> 20 ms) per 600 frames | work per frame |
   |---|---|---|
-  | Apple's OpenGL ES (`IOS_GL=eagl`, the default) | 52–154 | 9.3–15.2 ms |
-  | MetalANGLE | 2–11 | 3.4–4.9 ms |
+  | Apple's OpenGL ES (`IOS_GL=eagl`) | 52–154 | 9.3–15.2 ms |
+  | MetalANGLE (the default) | 2–11 | 3.4–4.9 ms |
 
   The other games have not been run on MetalANGLE yet.
 * **120 Hz.** `Info.plist` sets `CADisableMinimumFrameDurationOnPhone`: without it an iPhone app is held to 60 Hz while
