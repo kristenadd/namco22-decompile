@@ -118,8 +118,9 @@ exec "\$HERE/namco-2x-launch" $KEY "\$@"
 RUN
     chmod 755 "$APP/Contents/MacOS/$EXE" "$APP/Contents/MacOS/namco-2x-launch"
     ICONKEY=""
-    # the SteamGridDB icon (1024 px; packaging/steamgriddb.py, with your API key), else the Linux one (256 px)
-    ISRC=$(python3 packaging/steamgriddb.py icon "$short") || ISRC="packaging/linux/pkg/$ICON.png"
+    # drawn from the game's SteamGridDB logo in macOS's rounded square (1024 px; packaging/steamgriddb.py, with your API
+    # key), else the Linux icon (256 px)
+    ISRC=$(python3 packaging/steamgriddb.py icon "$short" --macos) || ISRC="packaging/linux/pkg/$ICON.png"
     if [ -f "$ISRC" ]; then
         IMAX=$(sips -g pixelWidth "$ISRC" | awk '/pixelWidth/ {print $2}')
         IS=$(mktemp -d)/icon.iconset; mkdir -p "$IS"

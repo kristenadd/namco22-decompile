@@ -1,18 +1,19 @@
 # Each game's SteamGridDB entry (https://www.steamgriddb.com/game/<id>), for the macOS and iOS app icons.
-# packaging/steamgriddb.py fetches the icons; `steamgriddb.py lookup --write` fills an empty id from the API.
-# game: the build scripts' short name | id: SteamGridDB game id (empty: not linked yet) | fallback: packaging/linux/pkg/<fallback>.png | year | title
-game	id	fallback	year	title
-propcycle	5324823	propcycle	1996	Prop Cycle
-raverace	5435452	raveracer	1995	Rave Racer
-tokyowar		tokyowars	1996	Tokyo Wars
-dirtdash	5449226	dirtdash	1995	Dirt Dash
-adillor		armadilloracing	1997	Armadillo Racing
-timecris	5255393	timecrisis	1995	Time Crisis
-acedriver	5435270	acedriver	1994	Ace Driver
-cybrcomm		cybercommando	1994	Cyber Commando
-ridgera2	5453533	ridgeracer2	1994	Ridge Racer 2
-ridgerac	37186	ridgeracer	1993	Ridge Racer
-cybsled	5293711	cybersled	1993	Cyber Sled
-tc2	38875	timecrisis2	1997	Time Crisis II
-crszone	35768	crisiszone	1999	Crisis Zone
-aking		anglerking	1998	Angler King
+# packaging/steamgriddb.py draws the icons from the logos; `steamgriddb.py lookup --write` fills an empty id from the API.
+# game: the build scripts' short name | id: SteamGridDB game id (empty: not linked yet) | logo: the SteamGridDB logo the
+# icon is drawn from (https://www.steamgriddb.com/logo/<logo>; empty: the best one) | fallback: packaging/linux/pkg/<fallback>.png | year | title
+game	id	logo	fallback	year	title
+propcycle	5324823	92889	propcycle	1996	Prop Cycle
+raverace	5435452	125497	raveracer	1995	Rave Racer
+tokyowar			tokyowars	1996	Tokyo Wars
+dirtdash	5449226	110323	dirtdash	1995	Dirt Dash
+adillor			armadilloracing	1997	Armadillo Racing
+timecris	5255393	35650	timecrisis	1995	Time Crisis
+acedriver	5435270	169418	acedriver	1994	Ace Driver
+cybrcomm			cybercommando	1994	Cyber Commando
+ridgera2	5453533	113588	ridgeracer2	1994	Ridge Racer 2
+ridgerac	37186	37199	ridgeracer	1993	Ridge Racer
+cybsled	5293711	66456	cybersled	1993	Cyber Sled
+tc2	38875	97509	timecrisis2	1997	Time Crisis II
+crszone	35768	22574	crisiszone	1999	Crisis Zone
+aking			anglerking	1998	Angler King

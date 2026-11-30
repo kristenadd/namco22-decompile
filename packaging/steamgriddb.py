@@ -5,22 +5,22 @@
     steamgriddb.py lookup [GAME...] [--write] [--all]
                                         search SteamGridDB for the games without an id in packaging/steamgriddb.tsv
                                         (--all: every game); --write puts the best match's id in the table
-    steamgriddb.py icon GAME [--refresh]
-                                        print the path of GAME's icon: the SteamGridDB one (fetched once, then kept in
-                                        build-icons/), else the Linux icon packaging/linux/pkg/<fallback>.png
+    steamgriddb.py icon GAME [--macos] [--refresh]
+                                        print the path of GAME's icon, 1024 px: drawn from its SteamGridDB logo
+                                        (packaging/logo_icon.swift; the logo is fetched once, then kept in build-icons/),
+                                        else the Linux icon packaging/linux/pkg/<fallback>.png. --macos: macOS's
+                                        rounded-square shape; without it, the full square iOS rounds itself
 
 The key comes from $STEAMGRIDDB_API_KEY, else ~/.config/namco-2x-systems/steamgriddb.key (what `key` writes, mode 600).
 Get one at https://www.steamgriddb.com/profile/preferences/api. Without a key, or for a game with no id, `icon` gives the
-Linux icon and the build goes on. The fetched images are the SteamGridDB artists' work: they stay in build-icons/
+Linux icon and the build goes on. The logos are the SteamGridDB artists' work: they stay in build-icons/
 (ignored by git) and in the apps you build, never in the repository.
 """
 import getpass
 import json
 import os
-import shutil
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -31,7 +31,7 @@ TABLE = os.path.join(TOP, 'packaging', 'steamgriddb.tsv')
 CACHE = os.path.join(TOP, 'build-icons')
 KEYFILE = os.path.expanduser('~/.config/namco-2x-systems/steamgriddb.key')
 API = 'https://www.steamgriddb.com/api/v2'
-SIZE = 1024                               # the icon every Apple size is made from
+SIZE = 1024                               # the icon every Apple size is made from (logo_icon.swift's)
 
 
 def log(*a):
@@ -44,8 +44,8 @@ def read_table():
         if line.startswith('#') or line.startswith('game\t') or not line.strip():
             head.append(line)
             continue
-        game, gid, fallback, year, title = line.rstrip('\n').split('\t')
-        rows.append(dict(game=game, id=gid, fallback=fallback, year=int(year), title=title))
+        game, gid, logo, fallback, year, title = line.rstrip('\n').split('\t')
+        rows.append(dict(game=game, id=gid, logo=logo, fallback=fallback, year=int(year), title=title))
     return head, rows
 
 
@@ -53,7 +53,7 @@ def write_table(head, rows):
     with open(TABLE, 'w') as f:
         f.writelines(head)
         for r in rows:
-            f.write('\t'.join([r['game'], r['id'], r['fallback'], str(r['year']), r['title']]) + '\n')
+            f.write('\t'.join([r['game'], r['id'], r['logo'], r['fallback'], str(r['year']), r['title']]) + '\n')
 
 
 def api_key():
@@ -131,77 +131,78 @@ def cmd_lookup(args):
         log('(* = the match --write would take; check it on https://www.steamgriddb.com/game/<id>)')
 
 
-def square_png(src, dst):
-    """src (png/jpeg/ico) -> dst: a SIZE x SIZE png (a non-square image is centred on black first)"""
-    tmp = dst + '.tmp.png'
-    subprocess.check_call(['sips', '-s', 'format', 'png', src, '--out', tmp], stdout=subprocess.DEVNULL)
-    w, h = [int(x) for x in subprocess.check_output(
-        ['sips', '-g', 'pixelWidth', '-g', 'pixelHeight', tmp], text=True).split()[-3::2]]
-    if min(w, h) < 128:                   # an .ico's sizes are known only now
-        os.remove(tmp)
-        raise RuntimeError('the icon is only %dx%d' % (w, h))
-    if w != h:
-        side = max(w, h)
-        subprocess.check_call(['sips', '--padToHeightWidth', str(side), str(side), '--padColor', '000000', tmp],
-                              stdout=subprocess.DEVNULL)
-    subprocess.check_call(['sips', '-z', str(SIZE), str(SIZE), tmp], stdout=subprocess.DEVNULL)
-    os.replace(tmp, dst)
+def best_logo(gid, key, pinned=''):
+    """the SteamGridDB logo to draw the icon from: the table's `logo` id if it has one; else official before custom,
+    then the one that comes out largest in the icon's logo box (a wide logo comes out thin) without being blown up past
+    its own pixels"""
+    items = [i for i in api('/logos/game/%s' % gid, key, types='static', mimes='image/png', nsfw='false', humor='false')
+             if i.get('width') and i.get('height') and not i.get('nsfw') and not i.get('humor') and not i.get('epilepsy')]
+    if pinned:
+        items = [i for i in items if str(i['id']) == pinned]
+        if not items:
+            raise RuntimeError('logo %s is not among game %s\'s logos any more' % (pinned, gid))
+    def fit(i):
+        bw, bh = 0.84 * SIZE, 0.62 * SIZE         # logo_icon.swift's box
+        sc = min(bw / i['width'], bh / i['height'])
+        area = i['width'] * sc * i['height'] * sc
+        return (i.get('style') == 'official', area * min(1.0, 1 / sc), i.get('score', 0), i['width'])
+    return max(items, key=fit) if items else None
 
 
-def best_icon(gid, key):
-    """the SteamGridDB icon to use: a static square PNG, highest score, largest; else a Windows .ico (SteamGridDB
-    gives no size for those: square_png checks it); else a square grid"""
-    ICO = 'image/vnd.microsoft.icon'
-    def pick(items):
-        items = [i for i in items if (i.get('mime') == ICO or i.get('width') and i['width'] == i.get('height')
-                                      and i['width'] >= 128)
-                 and not i.get('nsfw') and not i.get('humor') and not i.get('epilepsy')]
-        items.sort(key=lambda i: (i.get('mime') != ICO, i['width'] >= 512, i.get('score', 0), i['width']), reverse=True)
-        return items[0] if items else None
-    i = pick(api('/icons/game/%s' % gid, key, types='static', mimes='image/png,' + ICO, nsfw='false', humor='false'))
-    if not i:
-        i = pick(api('/grids/game/%s' % gid, key, dimensions='1024x1024,512x512', types='static',
-                     mimes='image/png,image/jpeg', nsfw='false', humor='false'))
-    return i
+def logo_icon_tool():
+    """packaging/logo_icon.swift, compiled once into build-icons/"""
+    srcf = os.path.join(TOP, 'packaging', 'logo_icon.swift')
+    exe = os.path.join(CACHE, '.logo_icon')
+    if not os.path.exists(exe) or os.path.getmtime(exe) < os.path.getmtime(srcf):
+        os.makedirs(CACHE, exist_ok=True)
+        subprocess.check_call(['xcrun', 'swiftc', '-O', srcf, '-o', exe])
+    return exe
 
 
 def cmd_icon(args):
-    refresh = '--refresh' in args
+    refresh, macos = '--refresh' in args, '--macos' in args
     games = [a for a in args if not a.startswith('--')]
     if len(games) != 1:
-        sys.exit('usage: steamgriddb.py icon GAME [--refresh]')
+        sys.exit('usage: steamgriddb.py icon GAME [--macos] [--refresh]')
     game = games[0]
     _, rows = read_table()
     r = next((r for r in rows if r['game'] == game), None) or sys.exit('unknown game %s (see %s)' % (game, TABLE))
     fallback = os.path.join(TOP, 'packaging', 'linux', 'pkg', r['fallback'] + '.png')
-    out = os.path.join(CACHE, game + '.png')
-    if os.path.exists(out) and not refresh:
+    logo = os.path.join(CACHE, game + '-logo.png')
+    out = os.path.join(CACHE, game + ('-macos' if macos else '') + '.png')
+    tool_src = os.path.join(TOP, 'packaging', 'logo_icon.swift')
+    credit = os.path.join(CACHE, game + '.txt')
+    pinned_ok = not r['logo'] or (os.path.exists(credit) and '/logo/%s ' % r['logo'] in open(credit).read())
+    if (os.path.exists(out) and not refresh and pinned_ok and os.path.getmtime(out) >= os.path.getmtime(tool_src)
+            and os.path.exists(logo) and os.path.getmtime(out) >= os.path.getmtime(logo)):
         print(out)
-        return
-    key = api_key()
-    if not r['id'] or not key:
-        log('    icon: %s (%s)' % (os.path.relpath(fallback, TOP),
-                                   'no SteamGridDB id for %s' % game if not r['id'] else 'no SteamGridDB API key'))
-        print(fallback)
         return
     try:
-        i = best_icon(r['id'], key)
-        if not i:
-            raise RuntimeError('SteamGridDB has no square icon for game %s' % r['id'])
-        os.makedirs(CACHE, exist_ok=True)
-        with tempfile.TemporaryDirectory() as t:
-            raw = os.path.join(t, 'raw' + os.path.splitext(urllib.parse.urlparse(i['url']).path)[1])
-            with open(raw, 'wb') as f:
+        credit = os.path.join(CACHE, game + '.txt')
+        stale = r['logo'] and (not os.path.exists(credit) or '/logo/%s ' % r['logo'] not in open(credit).read())
+        if refresh or stale or not os.path.exists(logo):
+            key = api_key()
+            if not r['id'] or not key:
+                log('    icon: %s (%s)' % (os.path.relpath(fallback, TOP),
+                                           'no SteamGridDB id for %s' % game if not r['id'] else 'no SteamGridDB API key'))
+                print(fallback)
+                return
+            i = best_logo(r['id'], key, r['logo'])
+            if not i:
+                raise RuntimeError('SteamGridDB has no logo for game %s' % r['id'])
+            os.makedirs(CACHE, exist_ok=True)
+            with open(logo + '.tmp', 'wb') as f:
                 f.write(get(i['url']))
-            square_png(raw, out)
-        with open(out[:-4] + '.txt', 'w') as f:       # where it came from (author, page) for the credits
-            f.write('%s\nhttps://www.steamgriddb.com/%s/%s by %s\n' % (r['title'], 'icon' if '/icon/' in i['url'] else 'grid',
-                                                                      i['id'], (i.get('author') or {}).get('name', '?')))
-        log('    icon: SteamGridDB %s %d (%s) -> %s' % ('icon' if '/icon/' in i['url'] else 'grid', i['id'],
-                                                     i['mime'], os.path.relpath(out, TOP)))
+            os.replace(logo + '.tmp', logo)
+            with open(credit, 'w') as f:            # where the logo came from (and which), for the credits
+                f.write('%s\nhttps://www.steamgriddb.com/logo/%s by %s\n' % (r['title'], i['id'],
+                                                                          (i.get('author') or {}).get('name', '?')))
+            log('    logo: SteamGridDB logo %d (%dx%d)' % (i['id'], i['width'], i['height']))
+        subprocess.check_call([logo_icon_tool(), logo, out] + (['--macos'] if macos else []))
+        log('    icon: drawn from the logo -> %s' % os.path.relpath(out, TOP))
         print(out)
     except (urllib.error.URLError, RuntimeError, subprocess.CalledProcessError, OSError, ValueError) as e:
-        log('    icon: %s (SteamGridDB failed: %s)' % (os.path.relpath(fallback, TOP), e))
+        log('    icon: %s (SteamGridDB logo failed: %s)' % (os.path.relpath(fallback, TOP), e))
         print(fallback)
 
 

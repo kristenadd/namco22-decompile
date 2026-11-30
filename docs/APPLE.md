@@ -109,11 +109,12 @@ desktop; once one is used the touch controls hide, and touching the screen bring
 For devices, Rave Racer's Xcode project (`--xcode`) builds for iPhone/iPad (iOS 15 or later); running it on a device
 needs your signing team and has not been tried yet.
 
-## App icons from SteamGridDB
+## App icons from SteamGridDB logos
 
-Each game is linked to its [SteamGridDB](https://www.steamgriddb.com) entry in `packaging/steamgriddb.tsv` (the
-`id` column: `https://www.steamgriddb.com/game/<id>`). With a SteamGridDB API key (free, from your SteamGridDB
-account: Preferences, API), both build scripts use that game's SteamGridDB icon for the app, at 1024 px:
+Each game is linked to its [SteamGridDB](https://www.steamgriddb.com) entry in `packaging/steamgriddb.tsv` (the `id`
+column: `https://www.steamgriddb.com/game/<id>`), with the logo its icon is drawn from (the `logo` column:
+`https://www.steamgriddb.com/logo/<logo>`). With a SteamGridDB API key (free, from your SteamGridDB account:
+Preferences, API), both build scripts draw each app's icon from that logo:
 
 ```bash
 python3 packaging/steamgriddb.py key
@@ -121,18 +122,20 @@ python3 packaging/steamgriddb.py key
 
 The command asks for the key (or takes it on standard input), checks it with SteamGridDB, and stores it in
 `~/.config/namco-2x-systems/steamgriddb.key` (readable only by you). `STEAMGRIDDB_API_KEY` in the environment takes
-precedence. The first build of each game downloads its icon into `build-icons/<game>.png` (with a `.txt` next to it
-naming the artwork's page and author), and later builds reuse it; `steamgriddb.py icon <game> --refresh` fetches it
-again. The icon chosen is SteamGridDB's highest-scored static square PNG icon, else a square grid; a non-square image
-is centred on black.
+precedence.
 
-Linked: Prop Cycle, Rave Racer, Dirt Dash, Time Crisis, Ace Driver, Ridge Racer 2, Ridge Racer, Cyber Sled, Time
-Crisis II and Crisis Zone. SteamGridDB has no entry for Tokyo Wars, Armadillo Racing, Cyber Commando or Angler King, and
-only tall covers and wide banners (no square art) for Prop Cycle, Rave Racer and Ridge Racer 2, so those seven keep the
-Linux icon until someone uploads one. A Windows `.ico` (Crisis Zone's) is converted if it has a 128 px or larger image.
+The first build of each game downloads its logo into `build-icons/<game>-logo.png` (with `<game>.txt` naming the logo's
+page and author), and `packaging/logo_icon.swift` (CoreGraphics, compiled once into `build-icons/`) draws the 1024 px
+icon from it: the logo centred, on a gradient made from the logo's own colours (dark under a bright logo, light under a
+dark one). iOS gets the full square (`<game>.png`; the system rounds it), macOS Apple's rounded square with its shadow
+(`<game>-macos.png`). Later builds reuse both; changing the `logo` column fetches the new one, and
+`steamgriddb.py icon <game> --refresh` fetches again. An empty `logo` takes the official logo that comes out largest in
+the icon.
 
-A game with no id, or a build with no key or no network, gets the Linux icon (`packaging/linux/pkg/*.png`, 256 px)
-instead; the build never fails over an icon. To link the games that have no id yet:
+Linked, with a logo: Prop Cycle, Rave Racer, Dirt Dash, Time Crisis, Ace Driver, Ridge Racer 2, Ridge Racer, Cyber
+Sled, Time Crisis II and Crisis Zone. SteamGridDB has no entry for Tokyo Wars, Armadillo Racing, Cyber Commando or
+Angler King. Those four, a build with no key or no network, and a game whose logo cannot be fetched get the Linux icon
+(`packaging/linux/pkg/*.png`, 256 px) instead; the build never fails over an icon. To link a game that has no id:
 
 ```bash
 python3 packaging/steamgriddb.py lookup           # the SteamGridDB matches for each, the best one starred
@@ -140,7 +143,7 @@ python3 packaging/steamgriddb.py lookup --write   # put the starred ids in packa
 ```
 
 The best match is the one with the same name whose release year is nearest the arcade's; check it on its page before
-committing the table. The images are the SteamGridDB artists' work: they stay in `build-icons/` (ignored by git) and in
+committing the table. The logos are the SteamGridDB artists' work: they stay in `build-icons/` (ignored by git) and in
 the apps you build, never in the repository.
 
 On iOS the icon is an asset catalog that `packaging/ios/CMakeLists.txt` compiles with `actool` when CMake configures
