@@ -126,8 +126,8 @@ precedence.
 
 The first build of each game downloads its logo into `build-icons/<game>-logo.png` (with `<game>.txt` naming the logo's
 page and author), and `packaging/logo_icon.swift` (CoreGraphics, compiled once into `build-icons/`) draws the 1024 px
-icon from it: the logo centred, on a gradient made from the logo's own colours (dark under a bright logo, light under a
-dark one). iOS gets the full square (`<game>.png`; the system rounds it), macOS Apple's rounded square with its shadow
+icon from it: the logo centred, on one pink gradient every game shares (Ace Driver's, #f0cccf to #cc8d92, so the set
+looks like a collection; the program's `--logo-colors` draws it on the logo's own colours instead). iOS gets the full square (`<game>.png`; the system rounds it), macOS Apple's rounded square with its shadow
 (`<game>-macos.png`). Later builds reuse both; changing the `logo` column fetches the new one, and
 `steamgriddb.py icon <game> --refresh` fetches again. An empty `logo` takes the official logo that comes out largest in
 the icon.

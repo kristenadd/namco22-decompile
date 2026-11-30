@@ -1,10 +1,12 @@
-// logo_icon.swift LOGO.png OUT.png [--macos] -- an app icon drawn from a game's logo (packaging/steamgriddb.py builds and
+// logo_icon.swift LOGO.png OUT.png [--macos] [--colors RRGGBB,RRGGBB | --logo-colors] [--print-colors] -- an app icon drawn from a game's logo (packaging/steamgriddb.py builds and
 // runs it; CoreGraphics only, so any Mac with Xcode has what it needs).
 //
-// 1024 x 1024: the logo, fitted into the middle with room around it, on a gradient made from the logo's own colours --
-// dark under a bright logo, light under a dark one -- so each game's icon reads as its own. Default: the full square,
-// for iOS (the system rounds the corners). --macos: Apple's macOS shape instead, a rounded square of 824 px with a soft
-// shadow on a transparent canvas, as the Dock expects.
+// 1024 x 1024: the logo, fitted into the middle with room around it, on the set's shared pink gradient (Ace Driver's,
+// #f0cccf to #cc8d92), so the games read as one collection. Default: the full square, for iOS (the system rounds the
+// corners). --macos: Apple's macOS shape instead, a rounded square of 824 px with a soft shadow on a transparent canvas,
+// as the Dock expects. --colors: another gradient's top and bottom (light or dark is judged from them); --logo-colors: a
+// gradient made from the logo's own colours instead (dark under a bright logo, light under a dark one);
+// --print-colors: print the gradient used, as RRGGBB,RRGGBB.
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -13,7 +15,7 @@ import UniformTypeIdentifiers
 func fail(_ s: String) -> Never { FileHandle.standardError.write((s + "\n").data(using: .utf8)!); exit(1) }
 
 let args = CommandLine.arguments
-guard args.count >= 3 else { fail("usage: logo_icon LOGO.png OUT.png [--macos]") }
+guard args.count >= 3 else { fail("usage: logo_icon LOGO.png OUT.png [--macos] [--colors RRGGBB,RRGGBB | --logo-colors] [--print-colors]") }
 let macos = args.contains("--macos")
 guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: args[1]) as CFURL, nil),
       let logo = CGImageSourceCreateImageAtIndex(src, 0, nil) else { fail("cannot read \(args[1])") }
@@ -51,8 +53,29 @@ func mix(_ t: (Double, Double, Double), _ k: Double, _ base: Double) -> CGColor 
     CGColor(colorSpace: rgb, components: [CGFloat(base + (t.0 - base) * k), CGFloat(base + (t.1 - base) * k),
                                          CGFloat(base + (t.2 - base) * k), 1])!
 }
-let top = darkBg ? mix(tint, 0.42, 0.10) : mix(tint, 0.18, 0.97)
-let bottom = darkBg ? mix(tint, 0.16, 0.02) : mix(tint, 0.32, 0.80)
+var top = darkBg ? mix(tint, 0.42, 0.10) : mix(tint, 0.18, 0.97)
+var bottom = darkBg ? mix(tint, 0.16, 0.02) : mix(tint, 0.32, 0.80)
+func hex(_ c: CGColor) -> String {
+    c.components!.prefix(3).map { String(format: "%02x", Int(($0 * 255).rounded())) }.joined()
+}
+var dark = darkBg
+// every game's icon shares one gradient -- Ace Driver's (the logo's own colours were each game's, before) --
+// unless --colors names another, or --logo-colors asks for the logo's own
+let house = "f0cccf,cc8d92"
+let spec = args.firstIndex(of: "--colors").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }
+           ?? (args.contains("--logo-colors") ? nil : house)
+if let spec {
+    let cs = spec.split(separator: ",").map { s -> CGColor in
+        guard s.count == 6, let v = UInt32(s, radix: 16) else { fail("--colors wants RRGGBB,RRGGBB") }
+        return CGColor(colorSpace: rgb, components: [CGFloat(v >> 16 & 255) / 255, CGFloat(v >> 8 & 255) / 255,
+                                                     CGFloat(v & 255) / 255, 1])!
+    }
+    guard cs.count == 2 else { fail("--colors wants RRGGBB,RRGGBB") }
+    (top, bottom) = (cs[0], cs[1])
+    let l = (cs[0].components![0] + cs[0].components![1] + cs[0].components![2]) / 3
+    dark = l < 0.5
+}
+if args.contains("--print-colors") { print("\(hex(top)),\(hex(bottom))") }
 
 // --- the icon ------------------------------------------------------------------------------------------------------------
 let S = 1024
@@ -72,7 +95,7 @@ ctx.addPath(shape); ctx.clip()
 let grad = CGGradient(colorsSpace: rgb, colors: [top, bottom] as CFArray, locations: [0, 1])!
 ctx.drawLinearGradient(grad, start: CGPoint(x: 0, y: tile.maxY), end: CGPoint(x: 0, y: tile.minY), options: [])
 // a soft light behind the logo
-let glow = CGGradient(colorsSpace: rgb, colors: [CGColor(gray: 1, alpha: darkBg ? 0.16 : 0.5), CGColor(gray: 1, alpha: 0)] as CFArray,
+let glow = CGGradient(colorsSpace: rgb, colors: [CGColor(gray: 1, alpha: dark ? 0.16 : 0.5), CGColor(gray: 1, alpha: 0)] as CFArray,
                       locations: [0, 1])!
 ctx.drawRadialGradient(glow, startCenter: CGPoint(x: tile.midX, y: tile.midY), startRadius: 0,
                        endCenter: CGPoint(x: tile.midX, y: tile.midY), endRadius: tile.width * 0.55, options: [])
@@ -80,7 +103,7 @@ ctx.drawRadialGradient(glow, startCenter: CGPoint(x: tile.midX, y: tile.midY), s
 let bw = tile.width * 0.84, bh = tile.height * 0.62
 let sc = min(bw / CGFloat(logo.width), bh / CGFloat(logo.height))
 let lw = CGFloat(logo.width) * sc, lh = CGFloat(logo.height) * sc
-ctx.setShadow(offset: CGSize(width: 0, height: -6), blur: 18, color: CGColor(gray: darkBg ? 0 : 0.3, alpha: darkBg ? 0.6 : 0.35))
+ctx.setShadow(offset: CGSize(width: 0, height: -6), blur: 18, color: CGColor(gray: dark ? 0 : 0.3, alpha: dark ? 0.6 : 0.35))
 ctx.draw(logo, in: CGRect(x: tile.midX - lw / 2, y: tile.midY - lh / 2, width: lw, height: lh))
 ctx.restoreGState()
 
