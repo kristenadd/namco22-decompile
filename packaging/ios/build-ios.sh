@@ -142,9 +142,35 @@ for G in "${GAMES[@]}"; do
     if [ "$MODE" = device ]; then
         [ -n "$TEAM" ] || fail "--device needs TEAM=<your team ID> (or use --xcode and sign in Xcode)"
         IDENT=${SIGN_IDENTITY:-Apple Development}
-        PROFILE=$(grep -l "io.github.namco2x.$BID" ~/Library/MobileDevice/Provisioning\ Profiles/*.mobileprovision 2>/dev/null | head -1)
-        [ -n "$PROFILE" ] && cp "$PROFILE" "$APP/embedded.mobileprovision"
-        codesign --force --sign "$IDENT" --timestamp=none "$APP"
+        # a provisioning profile of the team's that covers the app: its own (TEAM.io.github.namco2x.<game>) first, else
+        # the team's wildcard (TEAM.*), which Xcode makes once any app is run from it. Xcode 16 and later keep them in
+        # ~/Library/Developer/Xcode/UserData/Provisioning Profiles, older ones in ~/Library/MobileDevice/.
+        APPID=$TEAM.io.github.namco2x.$BID${BUNDLE_SUFFIX:+.$BUNDLE_SUFFIX}; PROFILE=""; WILD=""; NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+        for f in ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/*.mobileprovision \
+                 ~/Library/MobileDevice/Provisioning\ Profiles/*.mobileprovision; do
+            [ -f "$f" ] && security cms -D -i "$f" > "$B/profile.plist" 2>/dev/null || continue
+            ID=$(plutil -extract Entitlements.application-identifier raw "$B/profile.plist" 2>/dev/null)
+            EXP=$(plutil -extract ExpirationDate raw "$B/profile.plist" 2>/dev/null)
+            [[ "$EXP" > "$NOW" ]] || continue
+            if [ "$ID" = "$APPID" ]; then PROFILE=$f; break; fi
+            [ "$ID" = "$TEAM.*" ] && [ -z "$WILD" ] && WILD=$f
+        done
+        PROFILE=${PROFILE:-$WILD}
+        [ -n "$PROFILE" ] || fail "no provisioning profile of team $TEAM covers $APPID: build and run any app with
+    that team from Xcode once (or use --xcode, which lets Xcode make the profile)"
+        cp "$PROFILE" "$APP/embedded.mobileprovision"
+        # the entitlements the profile grants, narrowed to this app (iOS refuses an app without application-identifier)
+        cat > "$B/entitlements.plist" <<ENT
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+    <key>application-identifier</key><string>$APPID</string>
+    <key>com.apple.developer.team-identifier</key><string>$TEAM</string>
+    <key>get-task-allow</key><true/>
+    <key>keychain-access-groups</key><array><string>$APPID</string></array>
+</dict></plist>
+ENT
+        codesign --force --sign "$IDENT" --entitlements "$B/entitlements.plist" --timestamp=none "$APP"
         echo "    signed; install with:  xcrun devicectl device install app --device <name or id> $APP"
     else
         codesign --force --sign - --timestamp=none "$APP" >/dev/null 2>&1 || true
