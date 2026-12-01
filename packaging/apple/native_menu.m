@@ -120,6 +120,46 @@ static bool page_is_actions(int p)
     return true;
 }
 
+/* THE CABINET'S TEST SWITCH AND SERVICE BUTTON, wherever the game's menu has them: "Test mode" (ON / OFF in the value or in the
+ * label), Cyber Sled's "Test switch"; "Service button" (a press -- or, Cyber Sled, a binding row: its pad's LB is the button) */
+static bool is_test_label(NSString *l) { return [l hasPrefix:@"Test mode"] || [l hasPrefix:@"Test switch"]; }
+static bool is_service_label(NSString *l) { return [l hasPrefix:@"Service button"]; }
+static bool find_row(bool (*is)(NSString *), int *page, int *row)
+{
+    for (int p = 0; p < eng_ui_npages(); p++) {
+        const eng_ui_page *pg = eng_ui_page_at(p);
+        for (int r = 0; pg && r < pg->nrows(); r++) {
+            char l[160] = "", v[200] = "";
+            pg->text(r, l, sizeof l, v, sizeof v);
+            if (is(str(l))) { *page = p; *row = r; return true; }
+        }
+    }
+    return false;
+}
+static bool test_state(int p, int r)                   /* is the test switch on? */
+{
+    char l[160] = "", v[200] = "";
+    eng_ui_page_at(p)->text(r, l, sizeof l, v, sizeof v);
+    NSString *t = [NSString stringWithFormat:@"%s %s", l, v];
+    return [t containsString:@": ON"] || [str(v) hasPrefix:@"ON"];
+}
+static void test_toggle(int p, int r)
+{
+    const eng_ui_page *pg = eng_ui_page_at(p);
+    pg->change(r, (pg->has_value ? pg->has_value(r) : true) ? +1 : 0);
+}
+bool namco_menu_test_on(void) { int p, r; return find_row(is_test_label, &p, &r) && test_state(p, r); }
+/* the Service button, pressed once: the game's own press row, else (a binding row: Cyber Sled) false -- the caller presses LB */
+bool namco_menu_service(void)
+{
+    int p, r;
+    if (!find_row(is_service_label, &p, &r)) return false;
+    char l[160] = "", v[200] = "";
+    eng_ui_page_at(p)->text(r, l, sizeof l, v, sizeof v);
+    if (!strcmp(v, "press") || strstr(l, "(press)")) { eng_ui_page_at(p)->change(r, 0); return true; }
+    return false;
+}
+
 /* the rows a page shows here. iOS: no window, so no Window mode / Window size / Resolution (the game draws at the screen's
  * size there); and no Exit (an iOS app is left with the Home gesture, it does not quit itself) */
 static bool row_hidden(int p, int r)
@@ -127,7 +167,9 @@ static bool row_hidden(int p, int r)
 #if TARGET_OS_IPHONE
     NSString *l = row_info(p, r).label;
     return [l isEqualToString:@"Window mode"] || [l isEqualToString:@"Window size"] || [l isEqualToString:@"Resolution"] ||
-           [l isEqualToString:@"Exit"];
+           [l isEqualToString:@"Exit"] ||
+           is_test_label(l) ||                         /* the Test switch is on the first screen */
+           is_service_label(l);                        /* the Service button is on the game's screen while Test is on (ios_touch.m) */
 #else
     (void)p; (void)r; return false;
 #endif
@@ -209,6 +251,7 @@ static void menu_closed_by_user(void);
 
 @implementation NMPageController {
     NSArray<NSNumber *> *_actionPages, *_pages;
+    int _testPage, _testRow;                    /* the game's Test row (-1: none) */
     BOOL _dragging;
     UIAlertController *_capture;
 }
@@ -246,6 +289,7 @@ static void menu_closed_by_user(void);
     NSMutableArray *a = [NSMutableArray array], *p = [NSMutableArray array];
     for (int i = 0; i < eng_ui_npages(); i++) [page_is_actions(i) ? a : p addObject:@(i)];
     _actionPages = a; _pages = p;
+    if (!find_row(is_test_label, &_testPage, &_testRow)) _testPage = _testRow = -1;
 }
 
 - (void)refresh
@@ -260,24 +304,26 @@ static void menu_closed_by_user(void);
 /* ---- the table ---- */
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tv
 {
-    if (_page < 0) return (NSInteger)_actionPages.count + 1;
+    if (_page < 0) return (NSInteger)_actionPages.count + 1 + (_testPage >= 0);
     return 1;
 }
 - (NSInteger)tableView:(UITableView *)tv numberOfRowsInSection:(NSInteger)s
 {
-    if (_page < 0) return s < (NSInteger)_actionPages.count ? (NSInteger)page_rows(_actionPages[s].intValue).count : (NSInteger)_pages.count;
+    if (_page < 0) return s < (NSInteger)_actionPages.count ? (NSInteger)page_rows(_actionPages[s].intValue).count :
+                          s == [self testSection] ? 1 : (NSInteger)_pages.count;
     if (_listRow >= 0) return eng_ui_row_list(_page, _listRow);
     return (NSInteger)page_rows(_page).count;
 }
 - (NSString *)tableView:(UITableView *)tv titleForHeaderInSection:(NSInteger)s
 {
-    if (_page < 0 && s == (NSInteger)_actionPages.count) return @"Settings";
+    if (_page < 0 && s == [self pagesSection]) return @"Settings";
     return nil;
 }
 - (NSString *)tableView:(UITableView *)tv titleForFooterInSection:(NSInteger)s
 {
     if (_page >= 0 && _listRow < 0) return notes_of(_page);
-    if (_page < 0 && s == (NSInteger)_actionPages.count) return @"Changes apply at once and are saved.";
+    if (_page < 0 && s == [self testSection]) return @"The cabinet's own test and settings menu. While it is on, a SERVICE button is on the game's screen.";
+    if (_page < 0 && s == [self pagesSection]) return @"Changes apply at once and are saved.";
     return nil;
 }
 
@@ -285,7 +331,18 @@ static void menu_closed_by_user(void);
 {
     UITableViewCell *c = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil];
     UIListContentConfiguration *cfg;
-    if (_page < 0 && ip.section == (NSInteger)_actionPages.count) {          /* a page */
+    if (_page < 0 && ip.section == [self testSection]) {                     /* the Test switch */
+        cfg = [UIListContentConfiguration cellConfiguration];
+        cfg.text = @"Test Mode";
+        c.contentConfiguration = cfg;
+        UISwitch *sw = [UISwitch new];
+        sw.on = test_state(_testPage, _testRow);
+        [sw addTarget:self action:@selector(testSwitched:) forControlEvents:UIControlEventValueChanged];
+        c.accessoryView = sw;
+        c.selectionStyle = UITableViewCellSelectionStyleNone;
+        return c;
+    }
+    if (_page < 0 && ip.section == [self pagesSection]) {                    /* a page */
         const int p = _pages[ip.row].intValue;
         cfg = [UIListContentConfiguration valueCellConfiguration];
         cfg.text = str(eng_ui_page_at(p)->name);
@@ -370,6 +427,9 @@ static void menu_closed_by_user(void);
 }
 
 - (int)pageOf:(NSIndexPath *)ip { return _page < 0 ? _actionPages[ip.section].intValue : _page; }
+- (NSInteger)testSection { return _testPage >= 0 ? (NSInteger)_actionPages.count : -1; }
+- (NSInteger)pagesSection { return (NSInteger)_actionPages.count + (_testPage >= 0); }
+- (void)testSwitched:(UISwitch *)sw { if (_testPage >= 0) test_toggle(_testPage, _testRow); [self refresh]; }
 - (int)rowOf:(NSIndexPath *)ip
 {
     NSArray<NSNumber *> *rows = page_rows([self pageOf:ip]);
@@ -384,7 +444,12 @@ static void menu_closed_by_user(void);
 - (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip
 {
     _focus = ip;
-    if (_page < 0 && ip.section == (NSInteger)_actionPages.count) {
+    if (_page < 0 && ip.section == [self testSection]) {                     /* a pad's A on the switch */
+        if (_testPage >= 0) test_toggle(_testPage, _testRow);
+        [self refresh];
+        return;
+    }
+    if (_page < 0 && ip.section == [self pagesSection]) {
         NMPageController *pc = [[NMPageController alloc] initWithPage:_pages[ip.row].intValue list:-1];
         [self.navigationController pushViewController:pc animated:YES];
         return;
@@ -529,6 +594,11 @@ static void hide(void)
 
 void namco_native_menu_sync(bool open)
 {
+#if TARGET_OS_IPHONE
+    { static int told;                                 /* the touch controls' SERVICE button, while Test is on (ios_touch.m) */
+      if (!told) { told = 1; void namco_ios_touch_set_service(bool (*)(void), bool (*)(void));
+                   namco_ios_touch_set_service(namco_menu_test_on, namco_menu_service); } }
+#endif
     static int test_open = -1;                         /* NAMCO_MENU_OPEN=1: open the menu at start (tests, screenshots) */
     if (test_open < 0) test_open = getenv("NAMCO_MENU_OPEN") != NULL;
     if (test_open && !open) { test_open = 0; eng_ui_set_open(true); return; }
@@ -631,6 +701,7 @@ static void rebuild(void);
     rebuild();
 }
 - (void)openSettings:(id)s { eng_ui_set_open(true); }
+- (void)testItem:(id)s { int p, r; if (find_row(is_test_label, &p, &r)) test_toggle(p, r); }
 - (void)gameAction:(NSMenuItem *)it { const int p = (int)it.tag >> 8, r = (int)it.tag & 0xFF; do_change(p, r, 0); }
 - (void)menuNeedsUpdate:(NSMenu *)m
 {
@@ -644,6 +715,11 @@ static void rebuild(void);
             NSMenuItem *it = [m addItemWithTitle:ri.label action:@selector(gameAction:) keyEquivalent:key];
             it.target = self; it.tag = p << 8 | r; it.enabled = ri.enabled;
         }
+    }
+    int tp, tr;
+    if (find_row(is_test_label, &tp, &tr)) {                 /* the cabinet's Test switch */
+        NSMenuItem *t = [m addItemWithTitle:@"Test Mode" action:@selector(testItem:) keyEquivalent:@""];
+        t.target = self; t.state = test_state(tp, tr) ? NSControlStateValueOn : NSControlStateValueOff;
     }
     if (m.numberOfItems) [m addItem:NSMenuItem.separatorItem];
     NSMenuItem *s = [m addItemWithTitle:@"Settings…" action:@selector(openSettings:) keyEquivalent:@","];
@@ -850,6 +926,11 @@ static void hide(void)
 
 void namco_native_menu_sync(bool open)
 {
+#if TARGET_OS_IPHONE
+    { static int told;                                 /* the touch controls' SERVICE button, while Test is on (ios_touch.m) */
+      if (!told) { told = 1; void namco_ios_touch_set_service(bool (*)(void), bool (*)(void));
+                   namco_ios_touch_set_service(namco_menu_test_on, namco_menu_service); } }
+#endif
     static int test_open = -1;                         /* NAMCO_MENU_OPEN=1: open the menu at start (tests, screenshots) */
     if (test_open < 0) test_open = getenv("NAMCO_MENU_OPEN") != NULL;
     if (test_open && !open) { test_open = 0; eng_ui_set_open(true); return; }

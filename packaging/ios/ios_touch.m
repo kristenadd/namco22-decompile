@@ -27,13 +27,14 @@
 #include "ios_layer.h"
 
 /* ---- what a control does ------------------------------------------------------------------------------------------- */
-enum { O_NONE, O_BTN, O_AXIS, O_KEY_ESC, O_COVER };               /* O_AXIS: a trigger axis held full */
+enum { O_NONE, O_BTN, O_AXIS, O_KEY_ESC, O_COVER, O_SERVICE };   /* O_SERVICE: the cabinet's Service button (Test mode only) */               /* O_AXIS: a trigger axis held full */
 typedef struct { int kind, code; } out_t;
 #define BTN(b) ((out_t){ O_BTN, SDL_CONTROLLER_BUTTON_##b })
 #define TRIG(t) ((out_t){ O_AXIS, SDL_CONTROLLER_AXIS_TRIGGER##t })
 #define ESC ((out_t){ O_KEY_ESC, 0 })
 #define COVER ((out_t){ O_COVER, 0 })
 #define NOTHING ((out_t){ O_NONE, 0 })
+#define SERVICE ((out_t){ O_SERVICE, 0 })
 
 enum { FAM_DRIVE, FAM_STICK, FAM_GUN };
 enum { S_LEFT, S_TANK, S_TWIN };                                   /* how the floating stick reaches the game */
@@ -106,6 +107,11 @@ static float trig[2];                                 /* LEFT, RIGHT: 0..1 from 
 static float stick_ax[SDL_CONTROLLER_AXIS_MAX];       /* from the stick / steering, -1..1 (triggers 0..1) */
 static int cover_held, cover_on;                      /* gun layouts: the pedal, released while COVER is held */
 static int hidden;                                    /* a real controller is in use */
+/* the game's menu (packaging/apple/native_menu.m): is its Test switch on, and press its Service button (false: it has no press
+ * row -- Cyber Sled -- so the pad's LB, its Service binding, is pressed instead) */
+static bool (*g_test_on)(void), (*g_service)(void);
+static int service_lb;
+void namco_ios_touch_set_service(bool (*test_on)(void), bool (*press)(void)) { g_test_on = test_on; g_service = press; }
 
 static Sint16 ax16(float v) { v = v < -1 ? -1 : v > 1 ? 1 : v; return (Sint16)lrintf(v * 32767); }
 
@@ -162,6 +168,10 @@ static void apply(out_t o, int down)
     case O_AXIS: trig[o.code == SDL_CONTROLLER_AXIS_TRIGGERRIGHT] = down ? 1.0f : 0.0f; break;
     case O_KEY_ESC: escape_key(down); break;
     case O_COVER: cover_held = down; break;
+    case O_SERVICE:
+        if (down) { service_lb = !(g_service && g_service()); if (service_lb) btn_count[SDL_CONTROLLER_BUTTON_LEFTSHOULDER]++; }
+        else if (service_lb) { service_lb = 0; if (btn_count[SDL_CONTROLLER_BUTTON_LEFTSHOULDER] > 0) btn_count[SDL_CONTROLLER_BUTTON_LEFTSHOULDER]--; }
+        break;
     default: break;
     }
     push_state();
@@ -270,6 +280,7 @@ typedef struct {
     UIView *view;
     UIColor *tint;
     int held;
+    int hidden;              /* not on screen now (SERVICE outside Test mode) */
 } ctl_t;
 
 enum { T_NONE, T_BUTTON, T_STICK, T_STEER, T_PEDALS };
@@ -286,6 +297,7 @@ static const float kAlphaIdle = 0.9f, kAlphaPlaying = 0.35f;
     ctl_t _c[MAXC];
     int _n;
     int _gas, _brake, _steerL, _steerR;                   /* indices into _c (driving) */
+    int _service;                                         /* the SERVICE button (Test mode) */
     float _steer_split, _steer_right, _pedal_split, _pedal_left, _zone_top;
     finger_t _f[MAXF];
     UIView *_stickBase, *_stickKnob;
@@ -331,7 +343,7 @@ static const float kAlphaIdle = 0.9f, kAlphaPlaying = 0.35f;
     self.opaque = NO;
     self.backgroundColor = UIColor.clearColor;
     self.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    _gas = _brake = _steerL = _steerR = -1;
+    _gas = _brake = _steerL = _steerR = _service = -1;
     _alpha = kAlphaIdle;
     UIColor *red = [UIColor colorWithRed:1.0 green:0.27 blue:0.23 alpha:1], *orange = [UIColor colorWithRed:1.0 green:0.62 blue:0.04 alpha:1];
     UIColor *cyan = [UIColor colorWithRed:0.35 green:0.78 blue:0.98 alpha:1], *white = UIColor.whiteColor;
@@ -371,6 +383,8 @@ static const float kAlphaIdle = 0.9f, kAlphaPlaying = 0.35f;
     [self add:L->top_start label:L->l_top_start ? L->l_top_start : "START" art:0 tint:white round:0 slides:0];
     [self add:L->top_view label:"VIEW" art:0 tint:white round:0 slides:0];
     [self add:L->menu label:"MENU" art:0 tint:white round:0 slides:0];
+    _service = [self add:SERVICE label:"SERVICE" art:0 tint:[UIColor colorWithRed:1.0 green:0.27 blue:0.23 alpha:1] round:0 slides:0];
+    _c[_service].hidden = 1; _c[_service].view.hidden = YES;
     for (int i = 0; i < _n; i++) [self show:i];
 
     _light = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
@@ -444,6 +458,7 @@ static const float kAlphaIdle = 0.9f, kAlphaPlaying = 0.35f;
     float tx = A / 2 - (total + (ntop - 1) * gap) / 2;
     const float ty = (float)e.top / H + 0.02f + th / 2;
     for (int i = 0, j = 0; i < 4; i++) if (!SKIP(tops[i])) { PUT(tx + tws[j] / 2, ty, tws[j], th); tx += tws[j] + gap; j++; }
+    PUT(left + 0.13f, ty, 0.26f, th);                    /* SERVICE, top left (shown in Test mode) */
 #undef PUT
 #undef SKIP
     /* draw */
@@ -506,6 +521,14 @@ static const float kAlphaIdle = 0.9f, kAlphaPlaying = 0.35f;
 - (void)tick:(CADisplayLink *)link
 {
     if (self.hidden) return;
+    static int every;
+    if (_service >= 0 && ++every % 10 == 0) {           /* SERVICE only while the game's Test switch is on */
+        const int show = g_test_on && g_test_on();
+        if (show == _c[_service].hidden) {
+            _c[_service].hidden = !show; _c[_service].view.hidden = !show;
+            if (!show && _c[_service].held) { _c[_service].held = 1; [self set:_service down:0]; }
+        }
+    }
     const double now = CACurrentMediaTime();
     int playing = 0;
     for (int i = 0; i < MAXF; i++) if (_f[i].touch && (_f[i].target == T_STEER || _f[i].target == T_PEDALS || _f[i].target == T_STICK)) playing = 1;
@@ -544,6 +567,7 @@ static const float kAlphaIdle = 0.9f, kAlphaPlaying = 0.35f;
     for (int i = 0; i < _n; i++) {
         const ctl_t *c = &_c[i];
         if (i == _steerL || i == _steerR || i == _gas || i == _brake) continue;      /* those are zones */
+        if (_c[i].hidden) continue;
         if (fabsf(x - c->cx) > c->w / 2 + slop || fabsf(y - c->cy) > c->h / 2 + slop) continue;
         const float d = hypotf(x - c->cx, y - c->cy);
         if (c->round && d > c->w / 2 + slop) continue;
