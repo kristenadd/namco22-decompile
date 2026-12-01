@@ -111,6 +111,21 @@ static bool page_is_actions(int p)
     return true;
 }
 
+/* the rows of an all-actions page (File) the platform can do: iOS cannot re-launch an app, so no Restart there (the
+ * desktop's Restart exec()s the program again; on iOS the game would just end) */
+static NSArray<NSNumber *> *action_rows(int p)
+{
+    NSMutableArray *a = [NSMutableArray array];
+    const eng_ui_page *pg = eng_ui_page_at(p);
+    for (int r = 0; pg && r < pg->nrows(); r++) {
+#if TARGET_OS_IPHONE
+        if ([row_info(p, r).label.lowercaseString hasPrefix:@"restart"]) continue;
+#endif
+        [a addObject:@(r)];
+    }
+    return a;
+}
+
 static void do_change(int p, int r, int dir) { const eng_ui_page *pg = eng_ui_page_at(p); if (pg && r < pg->nrows()) pg->change(r, dir); }
 
 static NSString *game_title(void)
@@ -236,7 +251,7 @@ static void menu_closed_by_user(void);
 }
 - (NSInteger)tableView:(UITableView *)tv numberOfRowsInSection:(NSInteger)s
 {
-    if (_page < 0) return s < (NSInteger)_actionPages.count ? eng_ui_page_at(_actionPages[s].intValue)->nrows() : (NSInteger)_pages.count;
+    if (_page < 0) return s < (NSInteger)_actionPages.count ? (NSInteger)action_rows(_actionPages[s].intValue).count : (NSInteger)_pages.count;
     if (_listRow >= 0) return eng_ui_row_list(_page, _listRow);
     return eng_ui_page_at(_page)->nrows();
 }
@@ -274,7 +289,7 @@ static void menu_closed_by_user(void);
         c.accessoryType = on ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
         return c;
     }
-    const int p = _page < 0 ? _actionPages[ip.section].intValue : _page, r = (int)ip.row;
+    const int p = _page < 0 ? _actionPages[ip.section].intValue : _page, r = [self rowOf:ip];
     const rinfo ri = row_info(p, r);
     switch (ri.kind) {
     case R_ACTION: {
@@ -341,6 +356,7 @@ static void menu_closed_by_user(void);
 }
 
 - (int)pageOf:(NSIndexPath *)ip { return _page < 0 ? _actionPages[ip.section].intValue : _page; }
+- (int)rowOf:(NSIndexPath *)ip { return _page < 0 ? action_rows([self pageOf:ip])[ip.row].intValue : (int)ip.row; }
 
 - (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip
 {
@@ -355,7 +371,7 @@ static void menu_closed_by_user(void);
         [self refresh];
         return;
     }
-    const int p = [self pageOf:ip], r = (int)ip.row;
+    const int p = [self pageOf:ip], r = [self rowOf:ip];
     const rinfo ri = row_info(p, r);
     if (!ri.enabled) { [tv deselectRowAtIndexPath:ip animated:YES]; return; }
     if (ri.kind == R_LIST) {
