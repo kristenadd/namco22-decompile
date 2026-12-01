@@ -141,6 +141,8 @@ for G in "${GAMES[@]}"; do
     cmake --build "$B" --target "$TGT" -j"$JOBS" 2>&1 | grep -E "error|FAILED" || true
     APP=$B/game/$TGT.app
     [ -x "$APP/$TGT" ] || fail "$NAME did not build (cmake --build $B --target $TGT for the full log)"
+    # File > Restart restarts the game in place (ios_main.m): the graphics stack's variables it must leave alone
+    [ -f "$B/link.map" ] && python3 packaging/ios/restart_keep.py "$B/link.map" "$APP/restart_keep.txt" >/dev/null
     if [ "$MODE" = device ]; then
         [ -n "$TEAM" ] || fail "--device needs TEAM=<your team ID> (or use --xcode and sign in Xcode)"
         IDENT=${SIGN_IDENTITY:-Apple Development}

@@ -711,6 +711,8 @@ static const float kAlphaIdle = 0.9f, kAlphaPlaying = 0.35f;
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event { [self lift:touches]; }
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event { [self lift:touches]; }
 
+- (void)stop { [_link invalidate]; _link = nil; }
+
 - (void)releaseAll
 {
     for (int i = 0; i < MAXF; i++) _f[i].touch = NULL;
@@ -784,6 +786,14 @@ void namco_ios_touch_attach(SDL_Window *win)
     }
     push_state();
     SDL_Log("touch controls: virtual pad %d, %s layout%s", idx, L->name, host ? "" : " (no view to draw on)");
+}
+
+void namco_ios_touch_shutdown(void)
+{
+    if (g_view) { [g_view stop]; [g_view removeFromSuperview]; g_view = nil; }
+    if (vjs) { const SDL_JoystickID id = SDL_JoystickInstanceID(vjs); SDL_JoystickClose(vjs); vjs = NULL;
+               for (int i = 0; i < SDL_NumJoysticks(); i++) if (SDL_JoystickGetDeviceInstanceID(i) == id) SDL_JoystickDetachVirtual(i); }
+    SDL_SetEventFilter(NULL, NULL);
 }
 
 void namco_ios_touch_draw(SDL_Window *win)

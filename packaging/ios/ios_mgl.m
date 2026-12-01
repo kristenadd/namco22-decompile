@@ -85,6 +85,8 @@ SDL_GLContext namco_ios_gl_create_context(SDL_Window *win)
         layer.drawableStencilFormat = MGLDrawableStencilFormat8;
         layer.opaque = YES;
         [v.layer addSublayer:layer];
+    } else if (layer.superlayer != v.layer) {
+        [v.layer addSublayer:layer];      /* the game restarted in place (File > Restart, ios_main.m): a new window, the same context */
     }
     gl_win = win;
     fit_layer();

@@ -769,12 +769,14 @@ static int build_mid(tc2_built **slot, const tc2_built *a, const tc2_built *b, d
 }
 static int soft_raster = 1;                            /* 0 once the window's GPU renderer is up */
 void tc2_render_soft(int on) { soft_raster = on; }
+static int stopping;                                      /* iOS: the worker ends before the game is restarted in place */
 static void *work(void *u)
 {
     (void)u;
     pthread_mutex_lock(&mu);
     for (;;) {
-        while (!busy) pthread_cond_wait(&cv, &mu);
+        while (!busy && !stopping) pthread_cond_wait(&cv, &mu);
+        if (stopping) { pthread_mutex_unlock(&mu); return NULL; }
         pthread_mutex_unlock(&mu);
         build(B[!front]);
         if (soft_raster) tc2_soft_raster(B[!front], frames[!front]);
@@ -792,6 +794,15 @@ static void *work(void *u)
     return NULL;
 }
 static void wait_idle(void) { pthread_mutex_lock(&mu); while (busy) pthread_cond_wait(&cv, &mu); pthread_mutex_unlock(&mu); }
+#if defined(__APPLE__) && defined(NAMCO2X_IOS_PREFIX_H)
+static void stop_worker(void)                             /* packaging/ios: File > Restart restarts the game in place */
+{
+    if (!started) return;
+    wait_idle();
+    pthread_mutex_lock(&mu); stopping = 1; pthread_cond_broadcast(&cv); pthread_mutex_unlock(&mu);
+    pthread_join(worker, NULL);
+}
+#endif
 
 /* at the start of vertical blank (MAME's screen_update): the other list is drawn, then the lists swap and the drawn one is emptied for the
  * C435 to fill (MAME render_run) */
@@ -821,7 +832,11 @@ void tc2_picture_load(void)
 }
 void tc2_render_frame_end(void)
 {
-    if (!started) { started = 1; B[0] = calloc(1, sizeof *B[0]); B[1] = calloc(1, sizeof *B[1]); pthread_create(&worker, NULL, work, NULL); }
+    if (!started) { started = 1; B[0] = calloc(1, sizeof *B[0]); B[1] = calloc(1, sizeof *B[1]); pthread_create(&worker, NULL, work, NULL);
+#if defined(__APPLE__) && defined(NAMCO2X_IOS_PREFIX_H)
+        namco_ios_atrestart(stop_worker);
+#endif
+    }
     wait_idle();                                          /* the previous frame is built: the back slot is free */
     tc2_frame_state *snap = &B[!front]->fs;
     const uint8_t *c4 = tc2_vram_ptr(0x06A08000u), *pal = tc2_vram_ptr(0x06A10000u);

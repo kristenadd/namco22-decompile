@@ -5,6 +5,8 @@
 
 void namco_ios_touch_init(const char *layout);     /* the game's layout: rr, aircombat, gun, ... (Info.plist NamcoTouchLayout; ios_touch.m) */
 void namco_ios_touch_attach(SDL_Window *win);      /* once SDL's video and joysticks are up (ios_glue.c, at context creation) */
+void namco_ios_touch_shutdown(void);               /* before a restart (ios_main.m): the overlay and its virtual pad go */
+void namco_ios_request_restart(void);              /* File > Restart was chosen (the native menu): the game's exit restarts it */
 void namco_ios_touch_draw(SDL_Window *win);        /* before each swap: keeps the controls' view in front */
 
 /* the SDL_GL_* calls ios_prefix.h routes: ios_glue.c (Apple's OpenGL ES) or ios_mgl.m (MetalANGLE) */

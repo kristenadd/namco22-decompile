@@ -53,6 +53,12 @@ static NSString *pretty(NSString *v)
     return v;
 }
 
+static NSString *screen_words(NSString *t)
+{
+    t = [t stringByReplacingOccurrencesOfString:@"fill the window" withString:@"fill the screen"];
+    return [t stringByReplacingOccurrencesOfString:@"Fill the window" withString:@"Fill the screen"];
+}
+
 static rinfo row_info(int p, int r)
 {
     const eng_ui_page *pg = eng_ui_page_at(p);
@@ -78,6 +84,9 @@ static rinfo row_info(int p, int r)
     }
     ri.stepped = val;
     ri.value = pretty(ri.value);
+#if TARGET_OS_IPHONE                                   /* a phone has a screen, not a window */
+    ri.label = screen_words(ri.label); ri.value = screen_words(ri.value); ri.detail = screen_words(ri.detail);
+#endif
     return ri;
 }
 
@@ -111,18 +120,23 @@ static bool page_is_actions(int p)
     return true;
 }
 
-/* the rows of an all-actions page (File) the platform can do: iOS cannot re-launch an app, so no Restart there (the
- * desktop's Restart exec()s the program again; on iOS the game would just end) */
-static NSArray<NSNumber *> *action_rows(int p)
+/* the rows a page shows here. iOS: no window, so no Window mode / Window size / Resolution (the game draws at the screen's
+ * size there); and no Exit (an iOS app is left with the Home gesture, it does not quit itself) */
+static bool row_hidden(int p, int r)
+{
+#if TARGET_OS_IPHONE
+    NSString *l = row_info(p, r).label;
+    return [l isEqualToString:@"Window mode"] || [l isEqualToString:@"Window size"] || [l isEqualToString:@"Resolution"] ||
+           [l isEqualToString:@"Exit"];
+#else
+    (void)p; (void)r; return false;
+#endif
+}
+static NSArray<NSNumber *> *page_rows(int p)
 {
     NSMutableArray *a = [NSMutableArray array];
     const eng_ui_page *pg = eng_ui_page_at(p);
-    for (int r = 0; pg && r < pg->nrows(); r++) {
-#if TARGET_OS_IPHONE
-        if ([row_info(p, r).label.lowercaseString hasPrefix:@"restart"]) continue;
-#endif
-        [a addObject:@(r)];
-    }
+    for (int r = 0; pg && r < pg->nrows(); r++) if (!row_hidden(p, r)) [a addObject:@(r)];
     return a;
 }
 
@@ -251,9 +265,9 @@ static void menu_closed_by_user(void);
 }
 - (NSInteger)tableView:(UITableView *)tv numberOfRowsInSection:(NSInteger)s
 {
-    if (_page < 0) return s < (NSInteger)_actionPages.count ? (NSInteger)action_rows(_actionPages[s].intValue).count : (NSInteger)_pages.count;
+    if (_page < 0) return s < (NSInteger)_actionPages.count ? (NSInteger)page_rows(_actionPages[s].intValue).count : (NSInteger)_pages.count;
     if (_listRow >= 0) return eng_ui_row_list(_page, _listRow);
-    return eng_ui_page_at(_page)->nrows();
+    return (NSInteger)page_rows(_page).count;
 }
 - (NSString *)tableView:(UITableView *)tv titleForHeaderInSection:(NSInteger)s
 {
@@ -356,7 +370,16 @@ static void menu_closed_by_user(void);
 }
 
 - (int)pageOf:(NSIndexPath *)ip { return _page < 0 ? _actionPages[ip.section].intValue : _page; }
-- (int)rowOf:(NSIndexPath *)ip { return _page < 0 ? action_rows([self pageOf:ip])[ip.row].intValue : (int)ip.row; }
+- (int)rowOf:(NSIndexPath *)ip
+{
+    NSArray<NSNumber *> *rows = page_rows([self pageOf:ip]);
+    return ip.row < (NSInteger)rows.count ? rows[ip.row].intValue : (int)ip.row;
+}
+- (NSIndexPath *)pathOfRow:(int)r                      /* a page's row -> its place in the table */
+{
+    const NSUInteger i = [page_rows(_page) indexOfObject:@(r)];
+    return [NSIndexPath indexPathForRow:i == NSNotFound ? 0 : (NSInteger)i inSection:0];
+}
 
 - (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip
 {
@@ -379,6 +402,10 @@ static void menu_closed_by_user(void);
         return;
     }
     if (ri.kind == R_SWITCH || ri.kind == R_SLIDER) { [tv deselectRowAtIndexPath:ip animated:YES]; return; }
+    if (ri.kind == R_ACTION && [ri.label.lowercaseString hasPrefix:@"restart"]) {
+        void namco_ios_request_restart(void);              /* iOS restarts the game in place when it quits (ios_main.m) */
+        namco_ios_request_restart();
+    }
     do_change(p, r, 0);                                    /* the game's Enter */
     [tv deselectRowAtIndexPath:ip animated:YES];
     [self afterChange:p row:r];
@@ -412,7 +439,7 @@ static void menu_closed_by_user(void);
 {
     const int v = (int)lrintf(s.value);
     eng_ui_row_slider_set(_page, (int)s.tag, v);
-    UITableViewCell *c = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:s.tag inSection:0]];
+    UITableViewCell *c = [self.tableView cellForRowAtIndexPath:[self pathOfRow:(int)s.tag]];
     UIListContentConfiguration *cfg = (UIListContentConfiguration *)c.contentConfiguration;
     cfg.secondaryText = row_info(_page, (int)s.tag).value;
     c.contentConfiguration = cfg;
@@ -436,7 +463,7 @@ static void menu_closed_by_user(void);
     if (k == 'o') { [self tableView:tv didSelectRowAtIndexPath:_focus]; return; }
     if (k == 'b') { if (self.navigationController.viewControllers.count > 1) [self.navigationController popViewControllerAnimated:YES]; else [self resume]; return; }
     if ((k == 'l' || k == 'r') && _page >= 0 && _listRow < 0) {
-        const int r = (int)_focus.row; const rinfo ri = row_info(_page, r);
+        const int r = [self rowOf:_focus]; const rinfo ri = row_info(_page, r);
         if (!ri.enabled) return;
         if (ri.kind == R_SLIDER) eng_ui_row_slider_set(_page, r, ri.v + (k == 'r' ? 1 : -1) * ((ri.hi - ri.lo) >= 50 ? 5 : 1));
         else if (ri.kind == R_VALUE) do_change(_page, r, k == 'r' ? +1 : -1);

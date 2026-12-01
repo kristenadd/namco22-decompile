@@ -151,6 +151,14 @@ enabled, change, notes), so a page or row upstream adds is in the native menu by
   Racer's runtime (`raverace/src/rr_ui.c`: Rave Racer, Ace Driver, Ridge Racer 1 / 2, Cyber Commando; its tabs are offered as
   the same pages). Prop Cycle's menu (`src/ui_menu.c`) is still Nuklear. The Online windows (lobby, chat, room name) stay
   Nuklear: the native menu steps aside while one is open.
+* **iOS leaves out** Window mode, Window size and Resolution (the game draws at the screen's size) and Exit (an iOS app is
+  left with the Home gesture), and says "fill the screen" for "fill the window".
+* **File > Restart on iOS** restarts the game in place (an iOS app cannot exec itself): `ios_prefix.h` routes the games'
+  `execv` / `exit` / `SDL_Quit` to `ios_main.m`, which shuts SDL down, puts the program's variables back as they were before
+  the game first started (a copy of `__data` / `__bss` / `__common`) and runs its `main()` again. The graphics stack lives
+  on: MetalANGLE, gl4es and the GL glue keep their variables (the ranges `restart_keep.py` reads from the linker's map into
+  the app's `restart_keep.txt`). Threads a game keeps stop first (`namco_ios_atrestart`: Time Crisis 2's renderer). What the
+  game had allocated stays allocated, so many restarts in one session add up.
 * `NAMCO_MENU_OPEN=1` opens the menu at start (tests, screenshots).
 
 ## App icons from SteamGridDB logos

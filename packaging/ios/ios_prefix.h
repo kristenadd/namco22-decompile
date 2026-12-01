@@ -24,5 +24,15 @@
 #define SDL_GL_GetSwapInterval namco_ios_gl_get_swap_interval
 #define SDL_MAIN_HANDLED                        /* no SDL_main renaming: ios_main.m owns main() */
 #define main                  namco_game_main
+/* File > Restart: the desktop exec()s the program again, iOS cannot -- the quit path's exec / exit come to ios_main.m, which
+ * restarts the game in place (when a restart was asked for; a plain exit is an exit) */
+void namco_ios_exit(int code) __attribute__((noreturn));
+int namco_ios_execv(const char *path, char *const argv[]);
+void namco_ios_atrestart(void (*fn)(void));          /* a game's thread to stop before it is restarted */
+void namco_ios_sdl_quit(void);
+#define SDL_Quit              namco_ios_sdl_quit         /* SDL's hints outlive it (a restart in place still points at them) */
+#define exit(c)               namco_ios_exit(c)
+#define execv(p, a)           namco_ios_execv(p, a)
+#define execvp(p, a)          namco_ios_execv(p, a)
 #endif
 #endif

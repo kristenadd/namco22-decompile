@@ -26,9 +26,108 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <dirent.h>
+#include <errno.h>
+#include <setjmp.h>
+#include <mach-o/getsect.h>
+#include <mach-o/ldsyms.h>
 #include "ios_layer.h"
 
 int namco_game_main(int argc, char *argv[]);
+
+/* ---- FILE > RESTART on iOS ---------------------------------------------------------------------------------------------
+ * The desktop restarts a game by exec()ing the program again; iOS lets no app do that (nor relaunch itself), so the game is
+ * restarted in place: its quit path ends in exec or exit, which ios_prefix.h routes here; that jumps back to ios_sdl_main,
+ * which shuts SDL down, puts the program's variables back as they were before the game first started (a copy of its
+ * __data / __bss / __common taken then) and runs its main() again. What the game had allocated stays allocated (a few
+ * restarts are fine); threads a game keeps (Time Crisis 2's renderer) stop first, through namco_ios_atrestart. */
+typedef struct {
+    jmp_buf jb;
+    struct { uint8_t *at; unsigned long size; uint8_t *save; } keep[4096]; int nkeep;   /* restart_keep.txt: left alone */
+    int armed, wanted;
+    void (*hooks[8])(void); int nhooks;
+    struct { uint8_t *at, *copy; unsigned long size; } sec[8]; int nsec;
+} restart_t;
+static restart_t *R;                                   /* on the heap, so restoring the variables leaves it alone */
+
+static void restart_snapshot(void)
+{
+    static const char *segs[] = { "__DATA", "__DATA_DIRTY" }, *sects[] = { "__data", "__bss", "__common" };
+    for (int i = 0; i < 2; i++)
+        for (int j = 0; j < 3 && R->nsec < 8; j++) {
+            unsigned long size = 0;
+            uint8_t *at = getsectiondata(&_mh_execute_header, segs[i], sects[j], &size);
+            if (!at || !size) continue;
+            R->sec[R->nsec].at = at; R->sec[R->nsec].size = size;
+            R->sec[R->nsec].copy = malloc(size); memcpy(R->sec[R->nsec].copy, at, size);
+            R->nsec++;
+        }
+}
+
+/* the graphics stack's variables (MetalANGLE, gl4es, the GL glue) live on across a restart: restart_keep.txt, from the link map
+ * (restart_keep.py). Without it there is no restart in place (the game just ends, as before). */
+#include <mach-o/dyld.h>
+static int restart_load_keep(void)
+{
+    NSString *f = [NSBundle.mainBundle pathForResource:@"restart_keep" ofType:@"txt"];
+    FILE *k = f ? fopen(f.fileSystemRepresentation, "r") : NULL;
+    if (!k) return 0;
+    const intptr_t slide = _dyld_get_image_vmaddr_slide(0);
+    unsigned long a, n;
+    while (R->nkeep < 4096 && fscanf(k, "%lx %lx", &a, &n) == 2) {
+        R->keep[R->nkeep].at = (uint8_t *)(a + slide); R->keep[R->nkeep].size = n; R->keep[R->nkeep].save = malloc(n);
+        R->nkeep++;
+    }
+    fclose(k);
+    return R->nkeep > 0;
+}
+
+void namco_ios_atrestart(void (*fn)(void)) { if (R && R->nhooks < 8) R->hooks[R->nhooks++] = fn; }
+void namco_ios_request_restart(void) { if (R) R->wanted = 1; }
+static int restart_ok;                                  /* restart_keep.txt was found */
+void namco_ios_exit(int code)
+{
+    if (R && R->armed && R->wanted && restart_ok) longjmp(R->jb, 1);
+    exit(code);
+}
+int namco_ios_execv(const char *path, char *const argv[])
+{
+    (void)path; (void)argv;
+    if (R && R->armed && restart_ok) { R->wanted = 1; longjmp(R->jb, 1); }   /* the desktop's restart: here, in place */
+    errno = EPERM;
+    return -1;
+}
+
+static void game_setup(void)                              /* SDL's hints and the touch layout: at start, and after a restart's restore */
+{
+    SDL_SetHint(SDL_HINT_AUDIO_CATEGORY, "soloambient");
+    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+    SDL_SetHint(SDL_HINT_IOS_HIDE_HOME_INDICATOR, "2");
+    SDL_SetHint(SDL_HINT_ACCELEROMETER_AS_JOYSTICK, "0");
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+
+    NSString *layout = [NSBundle.mainBundle objectForInfoDictionaryKey:@"NamcoTouchLayout"] ?: @"pad";
+    namco_ios_touch_init(layout.UTF8String);
+}
+
+/* the games' SDL_Quit (ios_prefix.h): every subsystem down, but SDL's hints kept -- SDL_Quit frees them, and a restart puts back
+ * variables that still point at them */
+void namco_ios_sdl_quit(void) { SDL_QuitSubSystem(SDL_INIT_EVERYTHING); }
+
+static void restart_now(void)
+{
+    R->armed = 0; R->wanted = 0;
+    for (int i = 0; i < R->nhooks; i++) R->hooks[i]();
+    R->nhooks = 0;
+    void namco_native_menu_sync(bool open);
+    namco_native_menu_sync(false);
+    namco_ios_touch_shutdown();
+    namco_ios_sdl_quit();
+    for (int i = 0; i < R->nkeep; i++) memcpy(R->keep[i].save, R->keep[i].at, R->keep[i].size);
+    for (int i = 0; i < R->nsec; i++) memcpy(R->sec[i].at, R->sec[i].copy, R->sec[i].size);
+    for (int i = 0; i < R->nkeep; i++) memcpy(R->keep[i].at, R->keep[i].save, R->keep[i].size);
+    game_setup();
+    fprintf(stderr, "[iOS] restarting the game\n");
+}
 
 static NSString *docs_dir(void)
 {
@@ -211,14 +310,13 @@ static int ios_sdl_main(int argc, char *argv[])
     [fm createDirectoryAtPath:[docs stringByAppendingPathComponent:@"roms"] withIntermediateDirectories:YES attributes:nil error:nil];
     chdir(docs.fileSystemRepresentation);
 
-    SDL_SetHint(SDL_HINT_AUDIO_CATEGORY, "soloambient");
-    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
-    SDL_SetHint(SDL_HINT_IOS_HIDE_HOME_INDICATOR, "2");
-    SDL_SetHint(SDL_HINT_ACCELEROMETER_AS_JOYSTICK, "0");
-    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    /* the variables as they are before SDL or the game has set anything (File > Restart puts them back: restart_now). Taken
+     * before the hints, which SDL_Quit frees: they are set again (game_setup) after a restore */
+    R = calloc(1, sizeof *R);
+    restart_ok = restart_load_keep();
+    restart_snapshot();
+    game_setup();
 
-    NSString *layout = [NSBundle.mainBundle objectForInfoDictionaryKey:@"NamcoTouchLayout"] ?: @"pad";
-    namco_ios_touch_init(layout.UTF8String);
 
     for (NSString *kv in plist_list(@"NamcoEnv")) {           /* the environment the desktop launcher sets (KEY=VALUE) */
         NSRange eq = [kv rangeOfString:@"="];
@@ -232,7 +330,11 @@ static int ios_sdl_main(int argc, char *argv[])
         gv[gc++] = argv[0];
         for (NSString *a in args) if (gc < 31) gv[gc++] = strdup(a.UTF8String);
         gv[gc] = NULL;
+        if (setjmp(R->jb)) { restart_now(); problem = nil; continue; }  /* File > Restart: the game again, from the start */
+        R->armed = 1;
         const int r = namco_game_main(gc, gv);
+        R->armed = 0;
+        if (R->wanted && restart_ok) { restart_now(); continue; }
         /* the game returns 2 when its ROMs are missing or unusable (it has said why in a message box): try again */
         if (r == 2) {
             problem = @"The game could not use the ROMs in the roms folder. Check that they are the MAME sets it names, "

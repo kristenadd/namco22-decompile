@@ -78,6 +78,8 @@ if(IOS_GL STREQUAL "metalangle")
 endif()
 target_include_directories(${GAME_TARGET} PRIVATE ${IOS_DIR} ${ROOT}/include/apple)
 # (appended to the property: the games' CMakeLists use both the plain and the keyword target_link_libraries form)
+# the linker's map: what File > Restart leaves alone (packaging/ios/restart_keep.py, run by build-ios.sh)
+target_link_options(${GAME_TARGET} PRIVATE "-Wl,-map,${CMAKE_BINARY_DIR}/link.map")
 set_property(TARGET ${GAME_TARGET} APPEND PROPERTY LINK_LIBRARIES namco_ios_gl4es_fbo ${IOS_DEPS}/lib/libgl4es.a
     "-framework UIKit" "-framework UniformTypeIdentifiers" ${IOS_GL_LIBS} "-framework QuartzCore")
 
