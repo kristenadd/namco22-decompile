@@ -31,11 +31,11 @@
 #if S21_CPU == 0
 #define API(x) s21_cpu0_##x
 #define SFX "_M"
-#define TAG "cs21-master"
+#define TAG "s21-master"
 #else
 #define API(x) s21_cpu1_##x
 #define SFX "_S"
-#define TAG "cs21-slave"
+#define TAG "s21-slave"
 #endif
 
 /* ---- what engine/lift_cpu.c and the lifted code expect from a host (the readable-C checker hooks are off here) ---- */
@@ -55,7 +55,8 @@ int rd_hook(uint32_t ep)
 }
 int rd_jump_stop(uint32_t t, uint32_t at) { (void)t; (void)at; return 0; }
 void rd_poll_snap(void) {}
-void rd_budget_out(void) {}
+/* engine/lift_cpu.c rr_trap calls this right before it prints a trap's line: name the CPU on that line (as many as it prints) */
+void rd_budget_out(void) { static int n; if (n++ < 40) fprintf(stderr, "[%s] ", TAG); }
 void rd_cov_ins(uint32_t pc) { (void)pc; }
 void (*rr_read_probe)(uint32_t, int);          /* engine/lift_env.c: sees every read (unrecorded device reads) */
 

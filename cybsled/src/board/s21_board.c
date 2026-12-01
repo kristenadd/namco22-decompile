@@ -268,6 +268,7 @@ bool s21_init(const char *romdir)
         for (int i = 0; i < 4; i++) sok = load_file(romdir, G->voi[i], voi[i], sizeof voi[i]) && sok;
         const uint8_t *vp[4] = { voi[0], voi[1], voi[2], voi[3] };
         if (sok) s21_snd_init(snd, vp, g_s21.dpram);
+        s21_snd_set_routing(G->snd_swap, G->snd_c140_gain, G->snd_ym_gain);
         if (load_file(romdir, "c68.bin", c68, sizeof c68)) s21_io_init(c68, g_s21.dpram);
     }
     char p[1024]; snprintf(p, sizeof p, "%s/%s", romdir, G->default_nv);   /* the default settings incl. calibration (ROM region "nvram") */

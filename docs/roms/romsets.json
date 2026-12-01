@@ -2087,6 +2087,183 @@
    }
   },
   {
+   "name": "aircomb",
+   "title": "Air Combat",
+   "version": "US, AC2",
+   "extracted_dir": "aircomb/extracted",
+   "files": [
+    {
+     "name": "ac1-data-l.1a",
+     "size": 524288,
+     "crc32": "fd7947d3",
+     "md5": "b1cd7be5b3ce4454fd964cb472f3f17e"
+    },
+    {
+     "name": "ac1-data-u.3a",
+     "size": 524288,
+     "crc32": "82320c71",
+     "md5": "f490e5be653c1ae9c338abd6e82a1f2b"
+    },
+    {
+     "name": "ac1-edata1-l.1c",
+     "size": 524288,
+     "crc32": "a87087dd",
+     "md5": "0f7137f15b6fdd613c926aff268500cc"
+    },
+    {
+     "name": "ac1-edata1-u.3c",
+     "size": 524288,
+     "crc32": "a9547509",
+     "md5": "81a39fe4d08f4e7ebc6c085e9cbe8e29"
+    },
+    {
+     "name": "ac1-poi-h.2f",
+     "size": 524288,
+     "crc32": "573bbc3b",
+     "md5": "54be1ff6b7a15d8e623bfb7d381c3ad1"
+    },
+    {
+     "name": "ac1-poi-ll.2n",
+     "size": 524288,
+     "crc32": "abb32307",
+     "md5": "6c3b478b8fbfd42cec4c615f9d088683"
+    },
+    {
+     "name": "ac1-poi-lu.2k",
+     "size": 524288,
+     "crc32": "d99084b9",
+     "md5": "3f130bcde918434d77ecf7be8e745d5d"
+    },
+    {
+     "name": "ac1-snd0.8j",
+     "size": 131072,
+     "crc32": "5c1fb84b",
+     "md5": "8ee0a39c5b6974811bbf68f309272455"
+    },
+    {
+     "name": "ac1-voi0.12b",
+     "size": 524288,
+     "crc32": "f427b119",
+     "md5": "8f4cea551a871c81760edcc6fc02ee64"
+    },
+    {
+     "name": "ac1-voi1.12c",
+     "size": 524288,
+     "crc32": "c9490667",
+     "md5": "69512c9cc39ba35fc0aeabfc3011f464"
+    },
+    {
+     "name": "ac1-voi2.12d",
+     "size": 524288,
+     "crc32": "1fcb51ba",
+     "md5": "10a80a18671a18fe75dcde8e9b85e344"
+    },
+    {
+     "name": "ac1-voi3.12e",
+     "size": 524288,
+     "crc32": "cd202e06",
+     "md5": "72c989af2f2054756833e5364db86655"
+    },
+    {
+     "name": "ac2-mpr-l.1j",
+     "size": 524288,
+     "crc32": "520a52e6",
+     "md5": "2fe9e93b6c466fb3f19cff9f3ac56699"
+    },
+    {
+     "name": "ac2-mpr-u.3j",
+     "size": 524288,
+     "crc32": "a7133f85",
+     "md5": "1e20519dbeab43f48fee80e5be6a42ea"
+    },
+    {
+     "name": "ac2-obj0.5s",
+     "size": 524288,
+     "crc32": "8327ff22",
+     "md5": "aa356f452627a96fda30345da66bbead"
+    },
+    {
+     "name": "ac2-obj1.5x",
+     "size": 524288,
+     "crc32": "43af566d",
+     "md5": "758936d12ff146e42d11bb68e8658544"
+    },
+    {
+     "name": "ac2-obj2.3s",
+     "size": 524288,
+     "crc32": "dafbf489",
+     "md5": "afcdfb8a481f7e057ffd91229f6d9238"
+    },
+    {
+     "name": "ac2-obj3.3x",
+     "size": 524288,
+     "crc32": "bd555a1d",
+     "md5": "465113b7df1db5d4e4e8188633d4fcc7"
+    },
+    {
+     "name": "ac2-obj4.4s",
+     "size": 524288,
+     "crc32": "e433e344",
+     "md5": "826cdcf7116ec512f39b341e9f04d8aa"
+    },
+    {
+     "name": "ac2-obj5.4x",
+     "size": 524288,
+     "crc32": "ecb19199",
+     "md5": "4c63eab405b12f9a65330073142a7689"
+    },
+    {
+     "name": "ac2-obj6.2s",
+     "size": 524288,
+     "crc32": "24cc3f36",
+     "md5": "51d4c9f6f65bcb7ca844723839e6768c"
+    },
+    {
+     "name": "ac2-obj7.2x",
+     "size": 524288,
+     "crc32": "d561fbe3",
+     "md5": "490644fa80ecdf1bcf72f36cb4100f72"
+    },
+    {
+     "name": "ac2-spr-l.4c",
+     "size": 131072,
+     "crc32": "3e15fa19",
+     "md5": "4301ac4e8bada26783f1057d18c68706"
+    },
+    {
+     "name": "ac2-spr-u.6c",
+     "size": 131072,
+     "crc32": "42aca956",
+     "md5": "00b218c0698c824a02d7de884e8a78ae"
+    },
+    {
+     "name": "aircomb.nv",
+     "size": 8192,
+     "crc32": "a97ea3e0",
+     "md5": "b327ed7545fb7b6b7abd5ab46bb835ae"
+    },
+    {
+     "name": "c67.bin",
+     "size": 8192,
+     "crc32": "6bd8988e",
+     "md5": "35381d235bff6cd22204f4a03eb499f3",
+     "mame_zip": "namcoc67"
+    },
+    {
+     "name": "c68.bin",
+     "size": 32768,
+     "crc32": "ca64550a",
+     "md5": "c9b10b75a476ed686581f86913c2808b",
+     "mame_zip": "namcoc68"
+    }
+   ],
+   "setup": {
+    "script": "aircomb/tools/setup_roms.py",
+    "args": [],
+    "input": "zips"
+   }
+  },
+  {
    "name": "timecrs2",
    "title": "Time Crisis II",
    "version": "US, TSS3 Ver.B",

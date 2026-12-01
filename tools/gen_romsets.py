@@ -52,6 +52,7 @@ SETUP = {
     "motoxgo": ("motoxgo/tools/setup_roms.py", [], "zips"),
     "ridgerac": ("acedriver/tools/setup_roms.py", ["--game", "ridgerac"], "folder"),
     "cybsled": ("cybsled/tools/setup_roms.py", [], "zips"),
+    "aircomb": ("aircomb/tools/setup_roms.py", [], "zips"),
     "timecrs2": ("tc2/tools/setup_roms.py", [], "zips"),
     "crszone": ("crszone/tools/setup_roms.py", [], "zips"),
     "aking": ("aking/tools/setup_roms.py", [], "zips"),

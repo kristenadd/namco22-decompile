@@ -20,6 +20,7 @@
 #   ./launch.sh r2           Ridge Racer 2 (add a number for the window size: r2 3)
 #   ./launch.sh rr1          Ridge Racer (add a number for the window size: rr1 3)
 #   ./launch.sh cs           Cyber Sled (add a number for the window size: cs 2)
+#   ./launch.sh ac21         Air Combat (System 21; add a number for the window size: ac21 2)
 #
 # Prop Cycle keys:  5 coin, Enter start, arrow keys steer, Space pedal,
 #                   P pause, Esc menu, F12 picture.
@@ -48,6 +49,8 @@
 #                   Pad: left stick steer, A gas, B brake, shoulders shift, Back coin, Start or R3 menu.
 # Cyber Sled keys:  5 coin, 1/Enter start, arrow keys drive, E/D/S/F + I/K/J/L the two levers, Z gun, X missile,
 #                   C view, F2 test switch, Esc menu (Online: play against a friend), F12 picture.
+# Air Combat keys:  5 coin, 1/Enter start, arrows fly (Up = nose down), A / Z throttle, Ctrl or Space trigger, Alt or X missile,
+#                   C view, F2 test switch, Esc menu, F12 picture; pad: left stick flies, right stick throttle, A trigger, B missile.
 
 # THE PLAY OPTIONS (GitHub #85): when every argument is one of these the game starts in its window with them -- a window-scale
 # number, --fullscreen, --set KEY=VALUE (any line of the game's settings file, this run only). Anything else passes to the program.
@@ -226,7 +229,22 @@ case "$game" in
         fi
         exec ./build/cs21 extracted "$@"
         ;;
+    ac21|aircomb|aircombat21)
+        if [ ! -f aircomb/build/CMakeCache.txt ]; then
+            echo "Air Combat is not built yet. Run:  aircomb/build.sh /path/to/aircomb.zip /path/to/namcoc67.zip /path/to/namcoc68.zip"; exit 1
+        fi
+        # as Cyber Sled: the two lifted 68000 programs are compiled one at a time (-j1)
+        if [ ! -x aircomb/build/ac21 ] || [ -n "$(find aircomb/src cybsled/src aircomb/CMakeLists.txt cybsled/host.cmake -newer aircomb/build/ac21 -print -quit 2>/dev/null)" ]; then
+            echo "Rebuilding..."
+            cmake --build aircomb/build --target ac21 -j1 >/dev/null
+        fi
+        cd aircomb
+        if play_args "$@"; then
+            exec ./build/ac21 extracted --window $SCALE ${PARGS[@]+"${PARGS[@]}"}
+        fi
+        exec ./build/ac21 extracted "$@"
+        ;;
     *)
-        sed -n '2,42p' "$0" | sed 's/^# \?//'
+        sed -n '2,43p' "$0" | sed 's/^# \?//'
         ;;
 esac

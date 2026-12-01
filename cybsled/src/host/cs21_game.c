@@ -34,5 +34,6 @@ const s21_game_t s21_game = {
     .zips = { "cybsled.zip", "namcoc67.zip", "namcoc68.zip" },
     .roms = cs_roms, .nroms = (int)(sizeof cs_roms / sizeof cs_roms[0]),
     .cuskey_pc = { 0x8061, 0x8069, 0x8070 }, .cuskey_val = { 0xFE95, 0xFFFF, 0x016A },   /* MAME NAMCOS21_CYBERSLED */
+    .snd_swap = true, .snd_c140_gain = 0.25, .snd_ym_gain = 0.15,
     .widescreen = true, .online = true,        /* the Debug page: s21_extra_page() in src/host/s21_debug_page.c */
 };

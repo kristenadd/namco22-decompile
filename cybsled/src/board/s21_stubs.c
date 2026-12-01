@@ -34,6 +34,7 @@ int  s21_snd_init(const uint8_t *snd, const uint8_t *voi[4], uint8_t *dpram) { (
 void s21_snd_reset(int hold) { (void)hold; }
 void s21_snd_run(int cycles) { (void)cycles; }
 uint64_t s21_snd_cycles(void) { return 0; }   /* the board runs both 2.048 MHz CPUs to one board time (s21_board.c) */
+void s21_snd_set_routing(int swap, double c140_gain, double ym_gain) { (void)swap; (void)c140_gain; (void)ym_gain; }
 int  s21_snd_mix(int16_t *out, int n) { for (int i = 0; i < n * 2; i++) out[i] = 0; return n; }
 #endif
 

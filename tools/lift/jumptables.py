@@ -58,7 +58,7 @@ for a in order:
     if is_call:
         funcs.update(tg_ok)
 # pointer tables: movea.l (T,PC,Dn*4),An then jmp/jsr (An) within a few instructions -- 32-bit code addresses at T
-PTR = re.compile(r"movea\.l \((0x[0-9a-f]+),PC,D[0-7][wl]?\*0x4\),(A[0-7])")
+PTR = re.compile(r"movea\.l \((0x[0-9a-f]+),PC,D[0-7][wl]?\*0x[124]\),(A[0-7])")   # *1: a pre-scaled byte offset (Air Combat)
 for a in order:
     m = PTR.fullmatch(ins[a][1])
     if not m:

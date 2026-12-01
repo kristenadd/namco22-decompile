@@ -14,6 +14,8 @@
 int  s21_snd_init(const uint8_t *snd, const uint8_t *voi[4], uint8_t *dpram);
 void s21_snd_reset(int hold);   /* C148 ext1 bit0 = 0 -> hold the 6809 in reset; 1 -> run (reset on release) */
 void s21_snd_run(int cycles);   /* advance by 6809 cycles (S21_SND_HZ per second); audio is generated as time passes */
+/* the speakers (MAME namcos21_c67 per game): swap = route 0 to output channel 1 (Cyber Sled front/rear); the C140 and YM2151 gains */
+void s21_snd_set_routing(int swap, double c140_gain, double ym_gain);
 int  s21_snd_mix(int16_t *out, int n);   /* take up to n stereo frames (interleaved L R); returns the frames given */
 int  s21_snd_available(void);
 uint64_t s21_snd_cycles(void);

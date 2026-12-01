@@ -127,6 +127,7 @@ static void trace_cb(void *ctx, m6809_t *c)
 /* DEV, by environment (any binary that links module D, e.g. cs21 headless):
      S21_YMLOG=<file>    every YM2151 access as 16-byte records (the opm_gate stream format)
      S21_SND_WAV=<file>  every mixed output frame s21_snd_mix() hands out, as a 48 kHz stereo WAV */
+static struct { int swap; double cg, yg; } route = { 1, 0.25, 0.15 };   /* the speakers: Cyber Sled's unless the board says (s21_snd_set_routing) */
 static FILE *env_ymlog, *env_wav;
 static uint32_t env_wav_frames;
 static void env_ymlog_cb(uint64_t clk, int kind, int off, uint8_t v, void *u)
@@ -260,9 +261,10 @@ static void audio_to_now(void)
 		} else {
 			double cl = lerp(t, sb.c140_t, sb.c140_l), cr = lerp(t, sb.c140_t, sb.c140_r);
 			double yl = lerp(t, sb.ym_t, sb.ym_l), yr = lerp(t, sb.ym_t, sb.ym_r);
-			/* Cyber Sled: route 0 (left) -> speaker channel 1 (rear), route 1 (right) -> channel 0 (front) */
-			double ch0 = 0.25 * cr / 4096.0 + 0.15 * yr / 32768.0;
-			double ch1 = 0.25 * cl / 4096.0 + 0.15 * yl / 32768.0;
+			/* the game's speakers (s21_snd_set_routing): Cyber Sled routes 0 (left) -> speaker channel 1 (rear), route 1 (right) ->
+			   channel 0 (front), C140 0.25 and YM 0.15; Air Combat plain left / right at 0.50 / 0.30 (MAME namcos21_c67) */
+			double ch0 = route.cg * (route.swap ? cr : cl) / 4096.0 + route.yg * (route.swap ? yr : yl) / 32768.0;
+			double ch1 = route.cg * (route.swap ? cl : cr) / 4096.0 + route.yg * (route.swap ? yl : yr) / 32768.0;
 			int s0 = (int)(ch0 * 32767.0), s1 = (int)(ch1 * 32767.0);
 			if (s0 > 32767) s0 = 32767; if (s0 < -32768) s0 = -32768;
 			if (s1 > 32767) s1 = 32767; if (s1 < -32768) s1 = -32768;
@@ -340,6 +342,8 @@ void s21_snd_run(int cycles)
 }
 
 int s21_snd_available(void) { return (int)(sb.wr_i - sb.rd_i); }
+
+void s21_snd_set_routing(int swap, double c140_gain, double ym_gain) { route.swap = swap; route.cg = c140_gain; route.yg = ym_gain; }
 
 int s21_snd_mix(int16_t *out, int n)
 {

@@ -248,7 +248,8 @@ int main(int argc, char **argv)
         } else
         if (!window && (coin_f >= 0 || start_f >= 0 || play_f >= 0)) {   /* headless scripted cabinet: coin, start, then gun/missile + sticks */
             s21_inputs in; s21_io_default_inputs(&in);
-            if (f >= coin_f && f < coin_f + 6) in.mcuc &= (uint8_t)~0x20;
+            { static int ncoin = -1; if (ncoin < 0) { const char *e = getenv("CS_COINS"); ncoin = e ? atoi(e) : 1; }   /* CS_COINS=n: n coins, 30 frames apart (Air Combat: 4 a credit) */
+              for (int k = 0; k < ncoin; k++) if (f >= coin_f + 30 * k && f < coin_f + 30 * k + 6) in.mcuc &= (uint8_t)~0x20; }
             if (f >= start_f && f < start_f + 6) in.mcub &= (uint8_t)~0x80;
             if (play_f >= 0 && f >= play_f) {
                 static int nogun = -1; if (nogun < 0) nogun = getenv("CS_TEST_NOGUN") != NULL;   /* tests: levers only, no gun/missile */

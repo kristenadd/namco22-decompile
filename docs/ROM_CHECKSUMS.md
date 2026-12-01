@@ -431,6 +431,40 @@ MAME set: `cybsled` (World, CY2), `namcoc67` and `namcoc68`. Unpacked chips end 
 | `cy2-spr-u.6c` | 524288 | `8e28d63abcd9b60147c35d44fafecacd` | `575a422d` |
 | `cybsled.nv` | 8192 | `671fef57adc93d69feada9f50f3ad784` | `aa18bf9e` |
 
+## Air Combat
+
+MAME set: `aircomb` (US, AC2), `namcoc67` and `namcoc68`. Unpacked chips end up in `aircomb/extracted/`. 27 files.
+
+| File | Size | MD5 | CRC32 |
+|---|---:|---|---|
+| `ac1-data-l.1a` | 524288 | `b1cd7be5b3ce4454fd964cb472f3f17e` | `fd7947d3` |
+| `ac1-data-u.3a` | 524288 | `f490e5be653c1ae9c338abd6e82a1f2b` | `82320c71` |
+| `ac1-edata1-l.1c` | 524288 | `0f7137f15b6fdd613c926aff268500cc` | `a87087dd` |
+| `ac1-edata1-u.3c` | 524288 | `81a39fe4d08f4e7ebc6c085e9cbe8e29` | `a9547509` |
+| `ac1-poi-h.2f` | 524288 | `54be1ff6b7a15d8e623bfb7d381c3ad1` | `573bbc3b` |
+| `ac1-poi-ll.2n` | 524288 | `6c3b478b8fbfd42cec4c615f9d088683` | `abb32307` |
+| `ac1-poi-lu.2k` | 524288 | `3f130bcde918434d77ecf7be8e745d5d` | `d99084b9` |
+| `ac1-snd0.8j` | 131072 | `8ee0a39c5b6974811bbf68f309272455` | `5c1fb84b` |
+| `ac1-voi0.12b` | 524288 | `8f4cea551a871c81760edcc6fc02ee64` | `f427b119` |
+| `ac1-voi1.12c` | 524288 | `69512c9cc39ba35fc0aeabfc3011f464` | `c9490667` |
+| `ac1-voi2.12d` | 524288 | `10a80a18671a18fe75dcde8e9b85e344` | `1fcb51ba` |
+| `ac1-voi3.12e` | 524288 | `72c989af2f2054756833e5364db86655` | `cd202e06` |
+| `ac2-mpr-l.1j` | 524288 | `2fe9e93b6c466fb3f19cff9f3ac56699` | `520a52e6` |
+| `ac2-mpr-u.3j` | 524288 | `1e20519dbeab43f48fee80e5be6a42ea` | `a7133f85` |
+| `ac2-obj0.5s` | 524288 | `aa356f452627a96fda30345da66bbead` | `8327ff22` |
+| `ac2-obj1.5x` | 524288 | `758936d12ff146e42d11bb68e8658544` | `43af566d` |
+| `ac2-obj2.3s` | 524288 | `afcdfb8a481f7e057ffd91229f6d9238` | `dafbf489` |
+| `ac2-obj3.3x` | 524288 | `465113b7df1db5d4e4e8188633d4fcc7` | `bd555a1d` |
+| `ac2-obj4.4s` | 524288 | `826cdcf7116ec512f39b341e9f04d8aa` | `e433e344` |
+| `ac2-obj5.4x` | 524288 | `4c63eab405b12f9a65330073142a7689` | `ecb19199` |
+| `ac2-obj6.2s` | 524288 | `51d4c9f6f65bcb7ca844723839e6768c` | `24cc3f36` |
+| `ac2-obj7.2x` | 524288 | `490644fa80ecdf1bcf72f36cb4100f72` | `d561fbe3` |
+| `ac2-spr-l.4c` | 131072 | `4301ac4e8bada26783f1057d18c68706` | `3e15fa19` |
+| `ac2-spr-u.6c` | 131072 | `00b218c0698c824a02d7de884e8a78ae` | `42aca956` |
+| `aircomb.nv` | 8192 | `b327ed7545fb7b6b7abd5ab46bb835ae` | `a97ea3e0` |
+| `c67.bin` | 8192 | `35381d235bff6cd22204f4a03eb499f3` | `6bd8988e` |
+| `c68.bin` | 32768 | `c9b10b75a476ed686581f86913c2808b` | `ca64550a` |
+
 ## Time Crisis II
 
 MAME set: `timecrs2` (US, TSS3 Ver.B). Unpacked chips end up in `tc2/extracted/`. 22 files.

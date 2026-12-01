@@ -33,6 +33,8 @@ typedef struct {
     const eng_rom_t *roms; int nroms;
     /* the master C67's key check (MAME namcos21_dsp_c67 dspcuskey_r): the value at each PC after the fetch */
     uint16_t cuskey_pc[3], cuskey_val[3];
+    /* the speakers (MAME): Cyber Sled's two are front / rear with its routes swapped, C140 0.25, YM2151 0.15 */
+    bool snd_swap; double snd_c140_gain, snd_ym_gain;
     /* what the host offers */
     bool widescreen;                   /* Hor+ widescreen: the DSP window and 68000 cull hooks know this game's programs (Cyber Sled) */
     bool online;                       /* the C139 link to another cabinet and the Online page (src/link) */
