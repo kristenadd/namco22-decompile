@@ -140,7 +140,7 @@ for G in "${GAMES[@]}"; do
     cmake -B "$B" "${GEN[@]}" "${CFG[@]}" >/dev/null
     cmake --build "$B" --target "$TGT" -j"$JOBS" 2>&1 | grep -E "error|FAILED" || true
     APP=$B/game/$TGT.app
-    [ -d "$APP" ] || fail "$NAME did not build (cmake --build $B --target $TGT for the full log)"
+    [ -x "$APP/$TGT" ] || fail "$NAME did not build (cmake --build $B --target $TGT for the full log)"
     if [ "$MODE" = device ]; then
         [ -n "$TEAM" ] || fail "--device needs TEAM=<your team ID> (or use --xcode and sign in Xcode)"
         IDENT=${SIGN_IDENTITY:-Apple Development}
