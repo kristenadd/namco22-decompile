@@ -43,6 +43,7 @@ enum { ART_NONE, ART_STEER_L, ART_STEER_R, ART_GAS, ART_BRAKE, ART_VIEW, ART_SHI
 typedef struct {
     const char *name;
     int family, stick;
+    float steer_dz;          /* driving: the game's own deadzone on a pad's stick (of full deflection), which the steering starts past */
     /* driving */
     out_t gas, brake, shift_up, shift_down, view, start;
     /* stick: the big button, the one beside it, the pills above them (top, bottom) */
@@ -57,13 +58,13 @@ typedef struct {
 
 static const layout_t layouts[] = {
     /* Rave Racer, Ace Driver, Ridge Racer, Ridge Racer 2 (raverace/src/rr_input.c): Start is the menu, there is no cabinet start */
-    { .name = "rr", .family = FAM_DRIVE, .gas = TRIG(RIGHT), .brake = TRIG(LEFT), .shift_up = BTN(RIGHTSHOULDER),
+    { .name = "rr", .family = FAM_DRIVE, .steer_dz = 8000 / 32767.f,          /* rr_input.c g_pad_deadzone */ .gas = TRIG(RIGHT), .brake = TRIG(LEFT), .shift_up = BTN(RIGHTSHOULDER),
       .shift_down = BTN(LEFTSHOULDER), .view = BTN(Y), .coin = BTN(BACK), .menu = BTN(START) },
     /* Dirt Dash (dirtdash/src/dd_game.c): A is view / select */
-    { .name = "dirtdash", .family = FAM_DRIVE, .gas = TRIG(RIGHT), .brake = TRIG(LEFT), .shift_up = BTN(RIGHTSHOULDER),
+    { .name = "dirtdash", .family = FAM_DRIVE, .steer_dz = 4000 / 32767.f,    /* engine/ss22_input.c PAD_DEADZONE */ .gas = TRIG(RIGHT), .brake = TRIG(LEFT), .shift_up = BTN(RIGHTSHOULDER),
       .shift_down = BTN(LEFTSHOULDER), .view = BTN(A), .coin = BTN(BACK), .menu = BTN(RIGHTSTICK) },
     /* Motocross Go! (tc2/src/tc2_input.c mx_actions): throttle A, brake B (the triggers lean); System 23's menu is Esc */
-    { .name = "motocross", .family = FAM_DRIVE, .gas = BTN(A), .brake = BTN(B), .view = BTN(Y), .start = BTN(START),
+    { .name = "motocross", .family = FAM_DRIVE, .steer_dz = 4000 / 32767.f,   /* tc2/src/eng/ss22_input.c PAD_DEADZONE */ .gas = BTN(A), .brake = BTN(B), .view = BTN(Y), .start = BTN(START),
       .coin = BTN(BACK), .menu = ESC },
     /* Air Combat 22 (airco22/src/ac_game.c): roll / pitch on the stick, the throttle on the triggers (up / down) */
     { .name = "aircombat", .family = FAM_STICK, .stick = S_LEFT, .l_primary = "GUN", .primary = BTN(A),
@@ -404,7 +405,7 @@ static const float kAlphaIdle = 0.9f, kAlphaPlaying = 0.35f;
         if (!SKIP(L->shift_up)) PUT(right - 0.30f + 0.065f, bottom - 0.27f - 0.09f, 0.11f, 0.11f);
         if (!SKIP(L->start)) PUT(right - 0.06f, top + 0.06f, 0.10f, 0.10f);
         _steer_split = (_c[_steerL].cx + _c[_steerR].cx) * 0.5f;
-        _steer_right = left + 0.62f;
+        _steer_right = left + 0.70f;
         _pedal_split = right - 0.17f;
         _pedal_left = right - 0.30f - 0.17f;
         _zone_top = 0.30f;
@@ -611,9 +612,11 @@ static const float kAlphaIdle = 0.9f, kAlphaPlaying = 0.35f;
         const finger_t *f = &_f[i];
         if (!f->touch) continue;
         if (f->target == T_STEER) {
-            const float dead = 0.012f, full = (_c[_steerR].cx - _steer_split) + _c[_steerR].w * 0.25f;
+            /* full lock at the middle of an arrow; a touch just off the centre already turns (the game's own pad deadzone,
+             * which would swallow the first quarter of the steering in Rave Racer's runtime, is stepped over) */
+            const float dead = 0.012f, full = _c[_steerR].cx - _steer_split;
             const float d = f->x - _steer_split, t = clamp01((fabsf(d) - dead) / (full - dead));
-            steer = copysignf(powf(t, 1.5f), d);
+            steer = t > 0 ? copysignf(L->steer_dz + (1 - L->steer_dz) * powf(t, 1.5f), d) : 0;
             if (steer < 0) sl = 1; else if (steer > 0) sr = 1;
         } else if (f->target == T_PEDALS) {
             if (f->x >= _pedal_split) gas = 1; else brake = 1;
