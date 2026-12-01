@@ -9,6 +9,7 @@
 #define ENG_PAD_H
 #include <SDL2/SDL.h>
 #include <stdbool.h>
+#include <string.h>
 
 #define ENG_PAD_MENU_HINT "Menu: R3 (right stick click) or hold Start"
 
@@ -33,9 +34,25 @@ static inline bool eng_pad_start_hold(int frames)
     return false;
 }
 
-/* is any game controller attached? (for the on-screen hint) */
+/* the iOS build's on-screen touch controls are a virtual game controller of this name (packaging/ios/ios_touch.m): they show their
+ * own MENU button, so the pad's menu hint is not for them */
+static inline bool eng_pad_is_touch(int device_index)
+{
+    const char *nm = SDL_JoystickNameForIndex(device_index);
+    return nm && !strcmp(nm, "Touch Controls");
+}
+
+/* are the touch controls there? (they are on screen when a game starts: the pad hint would only cover them) */
+static inline bool eng_pad_touch_present(void)
+{
+    for (int j = 0, n = SDL_NumJoysticks(); j < n; j++) if (eng_pad_is_touch(j)) return true;
+    return false;
+}
+
+/* is a game controller attached, for the on-screen hint? (not while the touch controls are, with their own MENU button) */
 static inline bool eng_pad_present(void)
 {
+    if (eng_pad_touch_present()) return false;
     for (int j = 0, n = SDL_NumJoysticks(); j < n; j++) if (SDL_IsGameController(j)) return true;
     return false;
 }

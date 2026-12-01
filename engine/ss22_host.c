@@ -250,7 +250,7 @@ static bool pump(void)
             if (sc == SDL_SCANCODE_F11 || (sc == SDL_SCANCODE_RETURN && (e.key.keysym.mod & KMOD_ALT))) eng_disp_toggle_fullscreen();
         }
         if (e.type == SDL_CONTROLLERBUTTONDOWN && e.cbutton.button == SDL_CONTROLLER_BUTTON_RIGHTSTICK) { eng_ui_set_open(true); game->input_neutral(); fprintf(stderr, "[HOST] menu open (R3)\n"); }
-        if (e.type == SDL_CONTROLLERDEVICEADDED) eng_ui_set_hint(ENG_PAD_MENU_HINT, 60 * 8);
+        if (e.type == SDL_CONTROLLERDEVICEADDED && !eng_pad_touch_present()) eng_ui_set_hint(ENG_PAD_MENU_HINT, 60 * 8);
     }
     /* THE STEAM DECK'S MENU BUTTON is Start, and the games need Start themselves (a tap): held for a second it opens the menu */
     if (!eng_ui_is_open() && eng_pad_start_hold(60)) { eng_ui_set_open(true); game->input_neutral(); fprintf(stderr, "[HOST] menu open (Start held)\n"); }
