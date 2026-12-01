@@ -46,6 +46,11 @@
 #include "rr_hw.h"
 #include "rr_sound.h"
 #include "rr_net.h"
+#if defined(__APPLE__)                  /* packaging/apple/native_menu.m: the platform's own menu, from these rows (engine/eng_ui.h) */
+#include "../../engine/eng_ui.h"
+void namco_native_menu_sync(bool open);
+void namco_native_menu_nav(char k);
+#endif
 
 static struct nk_context *ctx;
 static SDL_Window *uwin;
@@ -366,7 +371,14 @@ static void ui_debug_poll(void)                          /* RR_UI_DEBUG=1: print
     const int st = (open_ ? 1 : 0) | (dlg_open ? 2 : 0) | (editing >= 0 ? 4 : 0) | (qchat ? 8 : 0) | (rebinding >= 0 ? 16 : 0);
     if (st != last) { last = st; fprintf(stderr, "[UI] open=%d dialog=%d editing=%d quickchat=%d rebinding=%d\n", st & 1, !!(st & 2), !!(st & 4), !!(st & 8), !!(st & 16)); }
 }
-bool rr_ui_is_open(void) { ui_debug_poll(); return open_; }
+bool rr_ui_is_open(void)
+{
+    ui_debug_poll();
+#if defined(__APPLE__)
+    namco_native_menu_sync(open_ && !dlg_open);          /* asked every frame: the native menu follows (rr_ui_draw runs only while open) */
+#endif
+    return open_;
+}
 bool rr_ui_chat_typing(void) { return qchat; }
 /* T while connected (menu closed) opens the quick chat box; while it is open it takes every event. True = consumed. */
 bool rr_ui_chat_event(SDL_Event *e)
@@ -483,6 +495,28 @@ bool rr_ui_event(SDL_Event *e)
         return true;
     }
     if (g_rr_game->twin_stick && ts_capturing() >= 0) { ts_capture_event(e); return true; }
+#if defined(__APPLE__)
+    if (!dlg_open && !newroom_open) {                    /* the native menu has its own keyboard and mouse; keys and a pad here steer it */
+        char c = 0;
+        if (e->type == SDL_KEYDOWN) switch (e->key.keysym.scancode) {
+            case SDL_SCANCODE_UP: c = 'u'; break; case SDL_SCANCODE_DOWN: c = 'd'; break;
+            case SDL_SCANCODE_LEFT: c = 'l'; break; case SDL_SCANCODE_RIGHT: c = 'r'; break;
+            case SDL_SCANCODE_RETURN: case SDL_SCANCODE_KP_ENTER: case SDL_SCANCODE_SPACE: if (!e->key.repeat) c = 'o'; break;
+            case SDL_SCANCODE_ESCAPE: case SDL_SCANCODE_BACKSPACE: if (!e->key.repeat) c = 'b'; break;
+            case SDL_SCANCODE_TAB: if (!e->key.repeat) c = (e->key.keysym.mod & KMOD_SHIFT) ? 'p' : 'n'; break;
+            default: break;
+        } else if (e->type == SDL_CONTROLLERBUTTONDOWN) switch (e->cbutton.button) {
+            case SDL_CONTROLLER_BUTTON_DPAD_UP: c = 'u'; break; case SDL_CONTROLLER_BUTTON_DPAD_DOWN: c = 'd'; break;
+            case SDL_CONTROLLER_BUTTON_DPAD_LEFT: c = 'l'; break; case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: c = 'r'; break;
+            case SDL_CONTROLLER_BUTTON_A: c = 'o'; break;
+            case SDL_CONTROLLER_BUTTON_B: case SDL_CONTROLLER_BUTTON_START: case SDL_CONTROLLER_BUTTON_RIGHTSTICK: c = 'b'; break;
+            case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: c = 'p'; break; case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: c = 'n'; break;
+            default: break;
+        }
+        if (c) namco_native_menu_nav(c);
+        return true;
+    }
+#endif
     int k = -1;
     if (e->type == SDL_KEYDOWN) {
         const bool rep = e->key.repeat;                  /* held arrows repeat; the rest do not */
@@ -778,6 +812,15 @@ void rr_ui_draw(bool *quit)
     { static bool auto_done;                                 /* once per connection: the first time the menu is open while connected, the lobby window opens and the chat box takes the keyboard */
       if (!rr_net_connected()) { if (!rr_net_switching()) auto_done = false; }
       else if (open_ && !auto_done && !sess) { auto_done = true; dlg_open = true; if (editing < 0) begin_edit(E_CHAT); } }
+#if defined(__APPLE__)
+    namco_native_menu_sync(open_ && !dlg_open);             /* the platform draws the pages; the Online window stays Nuklear (it steps aside) */
+    if (ctx && open_) {
+        int nw, nh; SDL_GetWindowSize(uwin, &nw, &nh);
+        if (dlg_open) { if ((rr_net_connected() || rr_net_switching()) && !rr_net_session_active()) lobby_window(nw, nh); else online_dialog(nw, nh); }
+        nk_sdl_render(NK_ANTI_ALIASING_ON);
+        return;
+    }
+#endif
     if (rr_ui_hint_active()) {
         hint_left--;
         int hw, hh; SDL_GetWindowSize(uwin, &hw, &hh);
@@ -906,3 +949,45 @@ void rr_ui_draw(bool *quit)
 
     nk_sdl_render(NK_ANTI_ALIASING_ON);        /* scales window units to the drawable itself */
 }
+
+#if defined(__APPLE__)
+/* ---- THE NATIVE MENU'S VIEW OF THESE ROWS (engine/eng_ui.h "A NATIVE FRONT END"; packaging/apple/native_menu.m) ---------------
+ * Each tab is an eng_ui_page whose callbacks are row_text / row_change / has_value / row_enabled above: a row added there is in
+ * the native menu at once. */
+#define RR_PAGE(T) \
+    static int pn_##T(void) { return nrows(T); } \
+    static bool pv_##T(int r) { return has_value(T, r); } \
+    static bool pe_##T(int r) { return row_enabled(T, r); } \
+    static void pt_##T(int r, char *l, size_t ln, char *v, size_t vn) { row_text(T, r, l, ln, v, vn); } \
+    static void pc_##T(int r, int d) { row_change(T, r, d); }
+RR_PAGE(T_FILE) RR_PAGE(T_DISPLAY) RR_PAGE(T_AUDIO) RR_PAGE(T_CONTROLS) RR_PAGE(T_RECORD) RR_PAGE(T_ONLINE) RR_PAGE(T_DEBUG)
+#define RR_PG(T, name) { name, 0, 0, 0, pn_##T, pv_##T, pe_##T, pt_##T, pc_##T, NULL }
+static const eng_ui_page rr_pages[T_N] = {
+    RR_PG(T_FILE, "File"), RR_PG(T_DISPLAY, "Display"), RR_PG(T_AUDIO, "Audio"), RR_PG(T_CONTROLS, "Controls"),
+    RR_PG(T_RECORD, "Record"), RR_PG(T_ONLINE, "Online"), RR_PG(T_DEBUG, "Debug") };
+static int tab_at(int i) { for (int t = 0; t < T_N; t++) if (tab_shown(t) && i-- == 0) return t; return -1; }
+int eng_ui_npages(void) { int n = 0; for (int t = 0; t < T_N; t++) n += tab_shown(t); return n; }
+const eng_ui_page *eng_ui_page_at(int i) { const int t = tab_at(i); return t >= 0 ? &rr_pages[t] : NULL; }
+int eng_ui_current_page(void) { int i = 0; for (int t = 0; t < tab; t++) i += tab_shown(t); return i; }
+bool eng_ui_page_notes_text(int p) { (void)p; return false; }
+bool eng_ui_row_slider(int p, int r, int *lo, int *hi, int *v)
+{
+    if (tab_at(p) != T_AUDIO || r != 0) return false;
+    *lo = 0; *hi = 100; *v = g_cfg_volume; return true;
+}
+void eng_ui_row_slider_set(int p, int r, int v) { if (tab_at(p) == T_AUDIO && r == 0) rr_host_set_volume(v); }
+int eng_ui_row_list(int p, int r) { return tab_at(p) == T_DISPLAY && r == D_RES ? rr_host_res_count() : 0; }
+void eng_ui_row_list_item(int p, int r, int i, char *b, size_t n, bool *on)
+{
+    (void)p; (void)r;
+    int w, h; rr_host_res_get(i, &w, &h);
+    if (h <= 0) snprintf(b, n, "Native (window size)");
+    else if (w == 640 && h == 480) snprintf(b, n, "640 x 480  (arcade)");
+    else snprintf(b, n, "%d x %d", w, h);
+    *on = w == g_cfg_res_w && h == g_cfg_res_h;
+}
+void eng_ui_row_list_set(int p, int r, int i) { (void)p; (void)r; int w, h; rr_host_res_get(i, &w, &h); rr_host_set_res(w, h); }
+bool eng_ui_is_open(void) { return open_; }
+void eng_ui_set_open(bool on) { rr_ui_set_open(on); }
+bool eng_ui_capturing(void) { return rebinding >= 0 || (g_rr_game->twin_stick && ts_capturing() >= 0); }
+#endif

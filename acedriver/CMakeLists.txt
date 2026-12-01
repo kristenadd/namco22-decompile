@@ -81,6 +81,9 @@ set(AD_CORE ${RR}/src/rr_romzip.c ${NAMCO22_ENGINE_DIR}/romzip.c ${RR}/src/rr_ma
 # THE GAME: the lifted 68K, the translated master DSP and sound programs, the shared engine. No interpreter of any kind
 # (HARD RULE 1/2: nm shows no c25_interp_exec, no m37710 fetch/decode).
 add_executable(ad ${RR}/src/rr_win.c ${AD_CORE} ${AD_GL_SRC} gen/snd_driver.c)
+if(APPLE)   # the menu drawn with the platform's own controls (packaging/apple/native_menu.m, from src/rr_ui.c's rows)
+  target_sources(ad PRIVATE ${NAMCO22_NATIVE_MENU_SRC})
+endif()
 target_include_directories(ad PRIVATE ${SDL2_INCLUDE_DIRS} ${RR}/src/snd)
 target_link_libraries(ad ${SDL2_LIBRARIES} ${AD_GL_LIB} ZLIB::ZLIB ${AD_NET_LIB} m)
 

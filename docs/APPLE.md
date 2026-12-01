@@ -130,6 +130,29 @@ The System 23 games (Time Crisis 2, Crisis Zone, Angler King, Motocross Go!) dra
 iOS: the GPU renderer (`tc2/src/tc2_gl.c`) needs GLSL 1.30, which OpenGL ES 2 through gl4es does not have, so it is
 compiled as a stub there and the window shows `tc2_render.c`'s picture, as on a PC without GLSL 1.30.
 
+## The menus: native on macOS and iOS
+
+The menu a game opens (Esc, MENU on iOS) is drawn with the platform's own controls on Apple's systems
+(`packaging/apple/native_menu.m`); Linux and Windows keep the Nuklear menu. Nothing in it names a setting: it reads the game's
+own menu pages, the tables of callbacks the desktop menu draws (`engine/eng_ui.h`: "A NATIVE FRONT END" -- label, value,
+enabled, change, notes), so a page or row upstream adds is in the native menu by itself.
+
+* **macOS:** a Settings window with the pages in a sidebar, opened by Esc or Settings… (Cmd-,), closed by Esc, its close box
+  or Resume. A Game menu in the menu bar holds the game's actions (Restart, ...).
+* **iOS:** a sheet like the Settings app: the game's actions (Resume, Restart, Exit) at the top, then one row per page.
+* **How rows are shown:** an action is a button; a value that reads ON / OFF is a switch; the volume, the mixer and the
+  brightness are sliders; Display > Resolution is a list; any other value has previous / next buttons, and clicking it is the
+  game's Enter. A page's notes are its footer. The desktop's `[####------]` bars show as dots.
+* **Binding a control:** the game's own capture runs; a prompt waits for the key or button (macOS hands the keyboard back to
+  the game's window for it).
+* **A pad** steers the menu: D-pad, A, B (back / resume).
+* **Which menus:** the Super 22 engine's (`engine/eng_ui.c`: Tokyo Wars, Dirt Dash, Armadillo Racing, Air Combat 22, Time
+  Crisis, Cyber Sled), System 23's (`tc2/src/eng/eng_ui.c`: Time Crisis 2, Crisis Zone, Angler King, Motocross Go!) and Rave
+  Racer's runtime (`raverace/src/rr_ui.c`: Rave Racer, Ace Driver, Ridge Racer 1 / 2, Cyber Commando; its tabs are offered as
+  the same pages). Prop Cycle's menu (`src/ui_menu.c`) is still Nuklear. The Online windows (lobby, chat, room name) stay
+  Nuklear: the native menu steps aside while one is open.
+* `NAMCO_MENU_OPEN=1` opens the menu at start (tests, screenshots).
+
 ## App icons from SteamGridDB logos
 
 Each game is linked to its [SteamGridDB](https://www.steamgriddb.com) entry in `packaging/steamgriddb.tsv` (the `id`

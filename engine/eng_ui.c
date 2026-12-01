@@ -27,6 +27,11 @@
 #include "eng_vsync.h"
 #include "eng_display.h"
 
+#if defined(__APPLE__)                             /* packaging/apple/native_menu.m: the platform's own menu (eng_ui.h) */
+void namco_native_menu_sync(bool open);
+void namco_native_menu_nav(char k);
+#endif
+
 #define MAXPAGES 8
 static struct nk_context *ctx;
 static SDL_Window *uwin;
@@ -296,6 +301,29 @@ bool eng_ui_event(SDL_Event *e)
         if (e->type != SDL_KEYDOWN && e->type != SDL_KEYUP && e->type != SDL_TEXTINPUT && e->type != SDL_CONTROLLERBUTTONDOWN) nk_sdl_handle_event(e);
         return true;
     }
+#if defined(__APPLE__)
+    {                                                    /* the native menu has its own keyboard and mouse; keys and a pad here steer it */
+        char c = 0;
+        if (e->type == SDL_KEYDOWN) switch (e->key.keysym.scancode) {
+            case SDL_SCANCODE_UP: c = 'u'; break; case SDL_SCANCODE_DOWN: c = 'd'; break;
+            case SDL_SCANCODE_LEFT: c = 'l'; break; case SDL_SCANCODE_RIGHT: c = 'r'; break;
+            case SDL_SCANCODE_RETURN: case SDL_SCANCODE_KP_ENTER: case SDL_SCANCODE_SPACE: if (!e->key.repeat) c = 'o'; break;
+            case SDL_SCANCODE_ESCAPE: case SDL_SCANCODE_BACKSPACE: if (!e->key.repeat) c = 'b'; break;
+            case SDL_SCANCODE_TAB: if (!e->key.repeat) c = (e->key.keysym.mod & KMOD_SHIFT) ? 'p' : 'n'; break;
+            default: break;
+        } else if (e->type == SDL_CONTROLLERBUTTONDOWN) switch (e->cbutton.button) {
+            case SDL_CONTROLLER_BUTTON_DPAD_UP: c = 'u'; break; case SDL_CONTROLLER_BUTTON_DPAD_DOWN: c = 'd'; break;
+            case SDL_CONTROLLER_BUTTON_DPAD_LEFT: c = 'l'; break; case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: c = 'r'; break;
+            case SDL_CONTROLLER_BUTTON_A: c = 'o'; break;
+            case SDL_CONTROLLER_BUTTON_B: case SDL_CONTROLLER_BUTTON_START: case SDL_CONTROLLER_BUTTON_RIGHTSTICK: c = 'b'; break;
+            case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: c = 'p'; break; case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: c = 'n'; break;
+            default: break;
+        }
+        if (c) namco_native_menu_nav(c);
+        if (e->type != SDL_KEYDOWN && e->type != SDL_KEYUP && e->type != SDL_CONTROLLERBUTTONDOWN) nk_sdl_handle_event(e);   /* a layer's window */
+        return true;
+    }
+#endif
     if (e->type == SDL_KEYDOWN) {
         const bool rep = e->key.repeat;                  /* held arrows repeat; the rest do not */
         switch (e->key.keysym.scancode) {
@@ -348,6 +376,16 @@ void eng_ui_draw(bool *quit)
 {
     if (quit_req && quit) *quit = true;
     if (!ctx) return;
+#if defined(__APPLE__)
+    namco_native_menu_sync(open_);                   /* show / hide / refresh the platform's menu */
+    if (open_) {                                     /* it draws the pages; the layers (the online windows) stay here */
+        int nw, nh; SDL_GetWindowSize(uwin, &nw, &nh);
+        bool any = false;
+        for (int i = 0; i < nlayers; i++) if (layers[i]->draw) { layers[i]->draw(ctx, nw, nh, true); any = true; }
+        if (any) nk_sdl_render(NK_ANTI_ALIASING_ON);
+        return;
+    }
+#endif
     if (!open_) {                                    /* the menu-button hint (a pad has no Esc), for a few seconds after the start */
         int lw, lh; SDL_GetWindowSize(uwin, &lw, &lh);
         bool any = hint_left > 0 && hint_text[0];
@@ -448,3 +486,34 @@ void eng_ui_draw(bool *quit)
 
     nk_sdl_render(NK_ANTI_ALIASING_ON);        /* scales window units to the drawable itself */
 }
+
+/* ---- A NATIVE FRONT END (eng_ui.h; packaging/apple/native_menu.m) ---------------------------------------------- */
+int eng_ui_npages(void) { return npages; }
+int eng_ui_current_page(void) { return tab; }
+const eng_ui_page *eng_ui_page_at(int i) { return i >= 0 && i < npages ? pages[i] : NULL; }
+bool eng_ui_page_notes_text(int p) { return p >= 0 && p < npages && pages[p] != &page_display && pages[p] != &page_audio; }
+bool eng_ui_row_slider(int p, int r, int *lo, int *hi, int *v)
+{
+    if (p < 0 || p >= npages) return false;
+    if (pages[p] == &page_audio) { *lo = 0; *hi = r > 0 ? mixer->max : 100; *v = r > 0 ? mixer->get(r - 1) : g_eng_disp.volume; return true; }
+    if (pages[p] == &page_display && (r == D_BRIGHT || r == D_CONTRAST) && disp_enabled(r)) {
+        *lo = -50; *hi = 50; *v = r == D_BRIGHT ? g_eng_disp.brightness : g_eng_disp.contrast; return true;
+    }
+    return false;
+}
+void eng_ui_row_slider_set(int p, int r, int v)
+{
+    if (p < 0 || p >= npages) return;
+    if (pages[p] == &page_audio) { if (r > 0) mixer->set(r - 1, v); else eng_disp_set_volume(v); }
+    else if (pages[p] == &page_display && r == D_BRIGHT) eng_disp_set_brightness(v);
+    else if (pages[p] == &page_display && r == D_CONTRAST) eng_disp_set_contrast(v);
+}
+int eng_ui_row_list(int p, int r) { return p >= 0 && p < npages && pages[p] == &page_display && r == D_RES ? eng_disp_res_count() : 0; }
+void eng_ui_row_list_item(int p, int r, int i, char *b, size_t n, bool *on)
+{
+    (void)p; (void)r;
+    int w, h; eng_disp_res_get(i, &w, &h);
+    eng_disp_res_label(w, h, b, n);
+    *on = w == g_eng_disp.res_w && h == g_eng_disp.res_h;
+}
+void eng_ui_row_list_set(int p, int r, int i) { (void)p; (void)r; int w, h; eng_disp_res_get(i, &w, &h); eng_disp_set_res(w, h); }

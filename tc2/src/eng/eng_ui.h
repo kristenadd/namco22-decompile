@@ -52,6 +52,18 @@ void eng_ui_capture_key(void (*cb)(SDL_Scancode sc, void *u), void *u);
 /* Capture any input; return true when complete. NULL cancels on menu close. */
 void eng_ui_capture_input(bool (*cb)(const SDL_Event *e, void *u), void *u);
 bool eng_ui_capturing(void);
+/* A NATIVE FRONT END (packaging/apple/native_menu.m: the macOS and iOS builds) draws these same pages with the platform's
+ * own controls instead of Nuklear, reading them through the calls below -- so a page or row added here shows up there by
+ * itself. The menu still opens and closes here (eng_ui_set_open: the game pauses), and key capture and the layers stay here. */
+int  eng_ui_npages(void);
+int  eng_ui_current_page(void);                          /* the page the menu is on (it opens there) */
+const eng_ui_page *eng_ui_page_at(int i);
+bool eng_ui_page_notes_text(int page);                   /* its notes() only writes lines (false: Nuklear widgets of its own) */
+bool eng_ui_row_slider(int page, int row, int *lo, int *hi, int *v);   /* a row the panel shows as a slider: its range and value */
+void eng_ui_row_slider_set(int page, int row, int v);
+int  eng_ui_row_list(int page, int row);                 /* a row with a list of choices (Display > Resolution): how many, else 0 */
+void eng_ui_row_list_item(int page, int row, int i, char *b, size_t n, bool *on);
+void eng_ui_row_list_set(int page, int row, int i);
 void eng_ui_goto(int page, int row);                     /* tests */
 void eng_ui_nav(char k);                                 /* tests: u d l r o(k) b(ack) n(ext page) p(revious page) */
 /* A LAYER: windows of its own on top of the menu (or over the game while the menu is closed), and first sight of the input --
