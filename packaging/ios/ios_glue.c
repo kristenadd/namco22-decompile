@@ -58,7 +58,7 @@ SDL_GLContext namco_ios_gl_create_context(SDL_Window *win)
 
 void namco_ios_gl_swap_window(SDL_Window *win)
 {
-    namco_ios_touch_draw(win);        /* the on-screen controls, over the finished frame */
+    namco_ios_touch_draw(win);        /* the on-screen controls (a UIKit view): kept in front */
     gl4es_pre_swap();                 /* gl4es batches drawing: send what it holds before SDL presents */
     /* SDL presents the BOUND renderbuffer and expects its view's to be bound; the engine's render targets bind their
      * own. Bind SDL's for the present, then put back what gl4es believes is bound. */

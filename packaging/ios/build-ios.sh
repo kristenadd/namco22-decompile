@@ -98,22 +98,22 @@ SDL_LDFLAGS=$(PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$P/lib/pkgconfig" pkg-config -
 # --- the games -----------------------------------------------------------------------------------------------------
 # folder | target | name | bundle id suffix | MAME zips | optional zips | command line | touch layout | environment
 TABLE="
-propcycle|propcycl|Prop Cycle|propcycle|propcycl.zip||extracted|pad|PROPCYCL_NO_AUTOSTART=1
-raverace|rr|Rave Racer|raveracer|raverace.zip namcoc74.zip||extracted --window|pad
-tokyowar|tw|Tokyo Wars|tokyowars|tokyowar.zip||extracted --window|pad
-dirtdash|dd|Dirt Dash|dirtdash|dirtdash.zip|dirtdasha.zip|extracted --window|pad
-adillor|am|Armadillo Racing|armadilloracing|adillor.zip||extracted --window|pad
-airco22|ac|Air Combat 22|aircombat22|airco22b.zip||extracted --window|pad
+propcycle|propcycl|Prop Cycle|propcycle|propcycl.zip||extracted|propcycle|PROPCYCL_NO_AUTOSTART=1
+raverace|rr|Rave Racer|raveracer|raverace.zip namcoc74.zip||extracted --window|rr
+tokyowar|tw|Tokyo Wars|tokyowars|tokyowar.zip||extracted --window|tokyowars
+dirtdash|dd|Dirt Dash|dirtdash|dirtdash.zip|dirtdasha.zip|extracted --window|dirtdash
+adillor|am|Armadillo Racing|armadilloracing|adillor.zip||extracted --window|trackball
+airco22|ac|Air Combat 22|aircombat22|airco22b.zip||extracted --window|aircombat
 timecris|tc|Time Crisis|timecrisis|timecris.zip||extracted --window|gun
-acedriver|ad|Ace Driver|acedriver|acedrive.zip namcoc74.zip||extracted --window|pad
-cybrcomm|cc|Cyber Commando|cybercommando|cybrcomm.zip namcoc74.zip||extracted --window|pad
-ridgera2|r2|Ridge Racer 2|ridgeracer2|ridgera2.zip namcoc74.zip||extracted --window|pad
-ridgerac|rc|Ridge Racer|ridgeracer|ridgerac.zip namcoc74.zip||extracted --window|pad
-cybsled|cs21|Cyber Sled|cybersled|cybsled.zip namcoc67.zip namcoc68.zip||extracted --window|pad
-tc2|tc2|Time Crisis 2|timecrisis2|timecrs2.zip|namco_tssio.zip|--window|gun
-crszone|crszone|Crisis Zone|crisiszone|crszone.zip|namco_csz1.zip|--window|gun
-aking|aking|Angler King|anglerking|aking.zip||--window|gun
-motoxgo|motoxgo|Motocross Go!|motocrossgo|motoxgo.zip||--window|pad
+acedriver|ad|Ace Driver|acedriver|acedrive.zip namcoc74.zip||extracted --window|rr
+cybrcomm|cc|Cyber Commando|cybercommando|cybrcomm.zip namcoc74.zip||extracted --window|twinstick-cc
+ridgera2|r2|Ridge Racer 2|ridgeracer2|ridgera2.zip namcoc74.zip||extracted --window|rr
+ridgerac|rc|Ridge Racer|ridgeracer|ridgerac.zip namcoc74.zip||extracted --window|rr
+cybsled|cs21|Cyber Sled|cybersled|cybsled.zip namcoc67.zip namcoc68.zip||extracted --window|twinstick
+tc2|tc2|Time Crisis 2|timecrisis2|timecrs2.zip|namco_tssio.zip|--window|gun-esc
+crszone|crszone|Crisis Zone|crisiszone|crszone.zip|namco_csz1.zip|--window|gun-esc
+aking|aking|Angler King|anglerking|aking.zip||--window|angler
+motoxgo|motoxgo|Motocross Go!|motocrossgo|motoxgo.zip||--window|motocross
 "
 VERSION=$(git describe --tags --always 2>/dev/null || echo dev); VERSION=${VERSION#v}
 built=()

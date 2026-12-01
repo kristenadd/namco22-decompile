@@ -4,7 +4,7 @@
 #         -DIOS_DEPS=<SDL2 + gl4es for that SDK> -DGAME_DIR=raverace -DGAME_TARGET=rr -DIOS_NAME="Rave Racer" ...
 #
 # It builds the game from the game's OWN CMakeLists (add_subdirectory), unchanged, and only adds to its target:
-#   the iOS layer (ios_main.m: folders, audio session, ROM import; ios_glue.c: SDL/OpenGL ES/gl4es; ios_touch.c: touch
+#   the iOS layer (ios_main.m: folders, audio session, ROM import; ios_glue.c: SDL/OpenGL ES/gl4es; ios_touch.m: touch
 #   controls), gl4es under the engine's OpenGL calls, SDL2 for iOS, and the app bundle (Info.plist.in).
 cmake_minimum_required(VERSION 3.20)
 project(namco2x_ios C OBJC)
@@ -17,7 +17,7 @@ set(IOS_ZIPS "" CACHE STRING "the MAME zips the game needs (a CMake list)")
 set(IOS_EXTRA_ZIPS "" CACHE STRING "optional companion zips")
 set(IOS_ARGS "" CACHE STRING "the game's command line (a CMake list), as the desktop launcher gives it")
 set(IOS_ENV "" CACHE STRING "environment for the game (a CMake list of KEY=VALUE), as the desktop launcher sets it")
-set(IOS_TOUCH "pad" CACHE STRING "touch layout: pad or gun")
+set(IOS_TOUCH "rr" CACHE STRING "touch layout (packaging/ios/ios_touch.m): rr, dirtdash, motocross, aircombat, tokyowars, twinstick, twinstick-cc, propcycle, trackball, gun, gun-esc, angler")
 set(IOS_DEPS "" CACHE PATH "SDL2 and gl4es built for this SDK (build-ios.sh)")
 set(IOS_GL4ES_SRC "" CACHE PATH "gl4es's source tree (its headers)")
 set(IOS_VERSION "dev" CACHE STRING "version")
@@ -68,10 +68,10 @@ else()
   set(IOS_GL_SRC ${IOS_DIR}/ios_glue.c)
   set(IOS_GL_LIBS "-framework OpenGLES")
 endif()
-target_sources(${GAME_TARGET} PRIVATE ${IOS_DIR}/ios_main.m ${IOS_GL_SRC} ${IOS_DIR}/ios_touch.c)
-set_source_files_properties(${IOS_DIR}/ios_main.m ${IOS_GL_SRC} ${IOS_DIR}/ios_touch.c
+target_sources(${GAME_TARGET} PRIVATE ${IOS_DIR}/ios_main.m ${IOS_GL_SRC} ${IOS_DIR}/ios_touch.m)
+set_source_files_properties(${IOS_DIR}/ios_main.m ${IOS_GL_SRC} ${IOS_DIR}/ios_touch.m
     TARGET_DIRECTORY ${GAME_TARGET} PROPERTIES COMPILE_DEFINITIONS NAMCO_IOS_SHIM_IMPL)
-set_source_files_properties(${IOS_DIR}/ios_main.m TARGET_DIRECTORY ${GAME_TARGET} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+set_source_files_properties(${IOS_DIR}/ios_main.m ${IOS_DIR}/ios_touch.m TARGET_DIRECTORY ${GAME_TARGET} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 if(IOS_GL STREQUAL "metalangle")
   set_source_files_properties(${IOS_GL_SRC} TARGET_DIRECTORY ${GAME_TARGET} PROPERTIES
       COMPILE_OPTIONS "-fobjc-arc;-I${IOS_METALANGLE_SRC}/ios/xcode/MGLKit;-I${IOS_METALANGLE_SRC}/include")

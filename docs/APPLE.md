@@ -92,11 +92,26 @@ Store or be shared).
 first start, exactly as the desktop builds do. The app's folder is also visible in the Files app (On My iPhone >
 *Game* > `roms`), so zips can be copied there instead, e.g. from a Mac with Finder's file sharing.
 
-**Controls.** Touch controls are drawn over the game: a stick on the left, A B X Y and two shoulder buttons on the
-right, COIN, START and MENU at the top. They are a game controller as far as the game knows, so the same bindings as a
-pad apply (Rave Racer: A gas, B brake, shoulders shift). A game controller (MFi, Xbox, PlayStation) works as on the
-desktop; once one is used the touch controls hide, and touching the screen brings them back. The gun games
-(Time Crisis, Time Crisis 2, Crisis Zone, Angler King) show only COIN, START and MENU: a tap is a shot where it lands.
+**Controls.** Each game has touch controls of its own, laid over the picture (`packaging/ios/ios_touch.m`; the layout
+is the touch column of `build-ios.sh`'s table):
+
+* **Driving** (Rave Racer, Ace Driver, Ridge Racer, Ridge Racer 2, Dirt Dash, Motocross Go!): the Daytona USA 3 port's
+  race controls. Steer with a thumb on the left, by how far it is from the middle of the two arrows (a little off
+  centre is a small correction, far out a hard turn); a tall GAS pedal and a square BRAKE on the right (slide between
+  them), SHIFT down / up above them, VIEW at the bottom left, START's flag at the top right where the game has one. They
+  fade while you drive and come back when your thumbs are off.
+* **Stick** (Air Combat 22, Tokyo Wars, Cyber Sled, Cyber Commando, Prop Cycle, Armadillo Racing): the Star Wars Battle
+  Pod port's. A floating stick (it centres wherever the left thumb lands), a big primary button, a second beside it and
+  two pills above, each named for the game: GUN / MISSILE / FASTER / SLOWER in Air Combat 22, FIRE R / FIRE L in Tokyo
+  Wars (the stick is its wheel and pedals), GUN / MISSILE in the Cyber games (one stick drives both levers: push it
+  ahead to go, sideways to turn), PEDAL in Prop Cycle.
+* **Light gun** (Time Crisis, Time Crisis 2, Crisis Zone): point and shoot -- a tap anywhere is a shot where it lands.
+  The foot pedal is held for you; hold COVER (bottom left) to take cover and reload. Angler King aims and casts the
+  rod the same way, with REEL and SELECT up / down.
+
+COIN, START, VIEW and MENU (as each game has them) are along the top. The controls are a game controller as far as the
+game knows, so a real one (MFi, Xbox, PlayStation) works as on the desktop; once one is used the touch controls hide,
+and touching the screen brings them back. `NAMCO_TOUCH_TRACE=1` logs what they send.
 
 **Sound** follows the silent switch and stops other audio while playing (the "solo ambient" audio session).
 
@@ -213,7 +228,8 @@ and only adds to its target.
   arguments the desktop launcher passes.
 * **Scenes.** iOS 27 requires the UIScene life cycle, which SDL 2 predates. The app declares a scene and SDL's windows
   are put in it (`patch_sdl2.py`, applied to the SDL source the script downloads).
-* **Touch controls** (`ios_touch.c`): an SDL virtual game controller fed from touches and drawn over each frame.
+* **Touch controls** (`ios_touch.m`): an SDL virtual game controller fed from touches, drawn as a UIKit view over SDL's
+  (touches that miss every control go on to SDL, which makes the light guns' mouse clicks of them).
 
 ### What iOS rules out, and how the project fares
 

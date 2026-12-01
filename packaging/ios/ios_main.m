@@ -8,7 +8,7 @@
  *      and the screen (landscape, home indicator dimmed);
  *   3. while the ROMs are not in place, shows the import screen: a document picker (Files, iCloud Drive, AirDrop'd
  *      downloads ...) copies the chosen zips into roms/. Nothing is downloaded, and the app ships no game data;
- *   4. sets up the touch controls (ios_touch.c) and runs the game's own main() (renamed namco_game_main by ios_prefix.h)
+ *   4. sets up the touch controls (ios_touch.m) and runs the game's own main() (renamed namco_game_main by ios_prefix.h)
  *      with the arguments the desktop launcher gives it (Info.plist NamcoArgs). The game unpacks the zips itself
  *      (engine/romzip.c) exactly as the Windows and Linux builds do. If it still finds no usable ROMs, the import
  *      screen comes back with what it said.
