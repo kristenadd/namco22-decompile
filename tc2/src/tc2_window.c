@@ -28,6 +28,7 @@
 #include "eng/ss22_input.h"
 #include "eng/ss22_host.h"
 #include "eng/eng_rawptr.h"
+#include "eng/eng_pad.h"
 #include "tc2_build.h"
 #include "tc2_game.h"
 extern const ss22_input_game tc2_input_game, ak_input_game, mx_input_game;
@@ -412,6 +413,10 @@ static int pass(int new_frame)
     while (SDL_PollEvent(&e)) {
         if (e.type == SDL_QUIT) quit = true;
         if (eng_ui_event(&e)) continue;
+        /* A PAD'S WAY TO THE MENU (eng/eng_pad.h, as the System 22 games): R3 opens it, Start held for a second below */
+        if (e.type == SDL_CONTROLLERBUTTONDOWN && e.cbutton.button == SDL_CONTROLLER_BUTTON_RIGHTSTICK) {
+            eng_ui_set_open(true); ss22_input_neutral(); fprintf(stderr, "[HOST] menu open (R3)\n"); continue;
+        }
         if (e.type == SDL_KEYDOWN && !e.key.repeat) {
             switch (e.key.keysym.scancode) {
             case SDL_SCANCODE_ESCAPE: eng_ui_set_open(true); ss22_input_neutral(); break;
@@ -434,6 +439,9 @@ static int pass(int new_frame)
       if (at == -2) { at = -1; const char *e = getenv("TC2_MENU_AT"); if (e) sscanf(e, "%ld:%d:%d", &at, &mp, &mr); }
       if (new_frame && at > 0 && ++n == at) { eng_ui_goto(mp, mr); eng_ui_set_open(true); ss22_input_neutral();
           for (const char *k = getenv("TC2_MENU_KEYS"); k && *k; k++) eng_ui_nav(*k); }
+    }
+    if (new_frame && !eng_ui_is_open() && eng_pad_start_hold(60)) {   /* a TAP of Start stays the game's own Start */
+        eng_ui_set_open(true); ss22_input_neutral(); fprintf(stderr, "[HOST] menu open (Start held)\n");
     }
     eng_rawptr_poll();                                           /* the gun's own device, if one is chosen (Controls > Gun device) */
     if (eng_ui_is_open() || paused) ss22_input_neutral(); else if (new_frame) { ss22_input_update(); if (tc2_game.rom_amc) { double tc2_amc_force(void); ss22_input_motor_force(tc2_amc_force()); } }
