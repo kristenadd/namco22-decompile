@@ -25,6 +25,7 @@
 #include "c25.h"
 #include "s21_dsp.h"
 #include "wide_cull.h"
+#include "s21_game.h"                    /* the game: its point ROM chips and key check (cybsled/src/board) */
 #ifdef C25_DEV_HOOKS
 #include "c25_oracle.h"
 void (*c25_hook_acc)(int kind, int space, uint32_t a, uint32_t v);
@@ -33,13 +34,13 @@ void (*c25_hook_iter)(void);
 void (*c25_hook_post)(c71_t *d);
 #endif
 
-/* THE C67 PROGRAMS, TRANSLATED (HARD RULE 1): gen/cs_c67_master.c and gen/cs_c67_slave.c, generated at build time by the shared
+/* THE C67 PROGRAMS, TRANSLATED (HARD RULE 1): gen/s21_c67_master.c and gen/s21_c67_slave.c, generated at build time by the shared
  * tools/gen/c25_translate.py --game cs from c67.bin + the data ROM's two uploaded blocks and tools/gen/c67_{master,slave}.cov
  * (addresses only). The master and slave run different programs at the same program addresses (0x8000..): one function per chip.
  * An address with no translation, or program memory not holding the words a case was translated from, TRAPS (the chip stops,
  * s21_dsp_error() names the address) -- PLAN.md "Module E" says how to regrow the coverage. */
-bool cs_c67_master(c71_t *d, int pc);
-bool cs_c67_slave(c71_t *d, int pc);
+bool s21_c67_master(c71_t *d, int pc);
+bool s21_c67_slave(c71_t *d, int pc);
 
 #define DSP_BUF_MAX  (4096 * 12)      /* the IDC FIFO and the direct-draw buffer */
 #define SOUT_MAX     4096             /* slave output record buffer */
@@ -336,14 +337,12 @@ static int is_master(const c71_t *d)
 
 static uint16_t cuskey_r(c71_t *d)
 {
-    /* the Cyber Sled master program's key check: the value the custom key chip returns to each of its three reads. The reads
-     * are the one-word LACs at 0x8060 / 0x8068 / 0x806F; MAME keys its table on the CPU's PC AFTER the fetch (0x8061, ...). */
-    switch ((uint16_t)(d->cur_pc + 1)) {
-    case 0x8061: return 0xFE95;
-    case 0x8069: return 0xFFFF;
-    case 0x8070: return 0x016A;
-    default: return 0;
-    }
+    /* the master program's key check: the value the custom key chip returns to each of its three reads (the game's table,
+     * s21_game.h). Cyber Sled's reads are the one-word LACs at 0x8060 / 0x8068 / 0x806F; MAME keys its table on the CPU's PC AFTER
+     * the fetch (0x8061, ...), and so does the table. */
+    const uint16_t pc = (uint16_t)(d->cur_pc + 1);
+    for (int i = 0; i < 3; i++) if (s21_game.cuskey_pc[i] == pc) return s21_game.cuskey_val[i];
+    return 0;
 }
 
 /* WIDESCREEN (Hor+, PLAN.md "Module H"). Every 3D frame the master program writes the slave's scene header to DSP RAM 0x400
@@ -434,7 +433,7 @@ void c25_dw(c71_t *d, uint32_t a, uint32_t v)
         if (LS_REAL(d)) ls_log(d == &B.s, 'w', 'D', a, (uint16_t)v);
 #endif
         if (is_master(d) && a >= 0x8000) {
-            if (view_extra && a == 0x8415 && d->cur_pc == 0x85BF) v = (v + (uint32_t)view_extra) & 0xFFFF;   /* widescreen, see below */
+            if (view_extra && s21_game.widescreen && a == 0x8415 && d->cur_pc == 0x85BF) v = (v + (uint32_t)view_extra) & 0xFFFF;   /* widescreen, see below */
             dspram_w(a - 0x8000, v);
         }
         /* 0x2000-0x200F: custom key writes, no effect modelled; everything else unmapped */
@@ -842,12 +841,11 @@ bool s21_dsp_init(const char *romdir)
     if (!load_file(romdir, "c67.bin", rom, sizeof rom)) return false;
     for (int i = 0; i < 0x1000; i++) B.rom[i] = (uint16_t)(rom[i * 2] << 8 | rom[i * 2 + 1]);   /* BE16 words */
     B.ptrom = calloc(PTROM_WORDS, sizeof *B.ptrom);
-    static const char *chips[2][3] = { { "cy1-poi-h1.2f", "cy1-poi-lu1.2k", "cy1-poi-ll1.2n" },
-                                       { "cy1-poi-h2.2j", "cy1-poi-lu2.2l", "cy1-poi-ll2.2p" } };
+    const char *const (*chips)[3] = s21_game.poi;   /* a bank the game does not populate stays zero (MAME ROMREGION_ERASE00) */
     uint8_t *buf = malloc(0x80000);
     if (!B.ptrom || !buf) return false;
     for (int bank = 0; bank < 2; bank++)
-        for (int c = 0; c < 3; c++) {
+        for (int c = 0; c < 3 && chips[bank][c]; c++) {
             if (!load_file(romdir, chips[bank][c], buf, 0x80000)) { free(buf); return false; }
             for (uint32_t i = 0; i < 0x80000; i++) B.ptrom[bank * 0x80000 + i] |= (uint32_t)buf[i] << (16 - 8 * c);
         }
@@ -856,7 +854,7 @@ bool s21_dsp_init(const char *romdir)
         c71_t *d = k ? &B.s : &B.m;
         memcpy(d->prog, B.rom, sizeof B.rom);
         chip_reset(d);
-        d->xlat = k ? cs_c67_slave : cs_c67_master;   /* the translated programs (s21_dsp_use_oracle: the interpreter, dev) */
+        d->xlat = k ? s21_c67_slave : s21_c67_master;   /* the translated programs (s21_dsp_use_oracle: the interpreter, dev) */
     }
     board_reset();
     B.held = 1;                         /* the board comes up with the DSPs held (machine reset asserts the system reset) */
@@ -875,7 +873,7 @@ bool s21_dsp_lockstep(void)
 {
 #ifdef C25_DEV_HOOKS
     if (LS.on) return true;
-    B.m.xlat = cs_c67_master; B.s.xlat = cs_c67_slave;
+    B.m.xlat = s21_c67_master; B.s.xlat = s21_c67_slave;
     for (int w = 0; w < 2; w++) {
         LS.sh[w] = malloc(sizeof *LS.sh[w]);
         if (!LS.sh[w]) return false;

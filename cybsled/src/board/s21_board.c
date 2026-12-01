@@ -10,6 +10,7 @@
 #include "s21_snd.h"
 #include "s21_io.h"
 #include "s21_link.h"                     /* module N2: the C139 link (src/link/) */
+#include "s21_game.h"                     /* the game's chips (its table: s21_game.h) */
 
 s21_board_t g_s21;
 int s21_ipf = 19000, s21_slices = 200;
@@ -253,23 +254,23 @@ bool s21_init(const char *romdir)
     if ((e = getenv("S21_IPF"))) s21_ipf = atoi(e);
     if ((e = getenv("S21_SLICES"))) s21_slices = atoi(e);
     if (s21_slices < 1) s21_slices = 1;
-    bool ok = load_pair(romdir, "cy2-mpr-u.3j", "cy2-mpr-l.1j", g_s21.mrom, 0x80000)
-           && load_pair(romdir, "cy2-spr-u.6c", "cy2-spr-l.4c", g_s21.srom, 0x40000)   /* MAME maps 512 KB; the upper halves are 0xFF */
-           && load_pair(romdir, "cy1-data-u.3a", "cy1-data-l.1a", g_s21.data, 0x80000)
-           && load_pair(romdir, "cy1-edata0-u.3b", "cy1-edata0-l.1b", g_s21.edata, 0x80000);
+    const s21_game_t *G = &s21_game;
+    bool ok = load_pair(romdir, G->mpr[0], G->mpr[1], g_s21.mrom, 0x80000)
+           && load_pair(romdir, G->spr[0], G->spr[1], g_s21.srom, G->spr_bytes)   /* MAME maps 512 KB; Cyber Sled's upper halves are 0xFF */
+           && load_pair(romdir, G->data[0], G->data[1], g_s21.data, 0x80000)
+           && load_pair(romdir, G->edata[0], G->edata[1], g_s21.edata, 0x80000);
     if (!ok) return false;
-    /* the other modules: DSPs (point ROM, c67.bin), sound (cy1-snd0, cy1-voi0..3), the C68 I/O MCU (c68.bin) */
+    /* the other modules: DSPs (point ROM, c67.bin), sound (snd0, voi0..3), the C68 I/O MCU (c68.bin) */
     if (!s21_dsp_init(romdir)) fprintf(stderr, "[S21] DSP init failed: %s\n", s21_dsp_error() ? s21_dsp_error() : "?");
     {
         static uint8_t snd[0x20000], voi[4][0x80000], c68[0x8000];
-        static const char *vn[4] = { "cy1-voi0.12b", "cy1-voi1.12c", "cy1-voi2.12d", "cy1-voi3.12e" };
-        bool sok = load_file(romdir, "cy1-snd0.8j", snd, sizeof snd);
-        for (int i = 0; i < 4; i++) sok = load_file(romdir, vn[i], voi[i], sizeof voi[i]) && sok;
+        bool sok = load_file(romdir, G->snd, snd, sizeof snd);
+        for (int i = 0; i < 4; i++) sok = load_file(romdir, G->voi[i], voi[i], sizeof voi[i]) && sok;
         const uint8_t *vp[4] = { voi[0], voi[1], voi[2], voi[3] };
         if (sok) s21_snd_init(snd, vp, g_s21.dpram);
         if (load_file(romdir, "c68.bin", c68, sizeof c68)) s21_io_init(c68, g_s21.dpram);
     }
-    char p[1024]; snprintf(p, sizeof p, "%s/cybsled.nv", romdir);   /* the default settings incl. calibration (ROM region "nvram") */
+    char p[1024]; snprintf(p, sizeof p, "%s/%s", romdir, G->default_nv);   /* the default settings incl. calibration (ROM region "nvram") */
     if (!s21_nvram_load(p)) fprintf(stderr, "[S21] no default NVRAM %s -- zeroes\n", p);
     machine_reset();
     s21_link_init_env();                            /* CS_LINK: the C139 link to another cabinet (src/link) */

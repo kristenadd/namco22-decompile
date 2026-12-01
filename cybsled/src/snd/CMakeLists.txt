@@ -24,16 +24,24 @@ endif()
 # THE 6809 PROGRAM, TRANSLATED (HARD RULE 1, module J of cybsled/PLAN.md): the shared ../tools/gen/m6809_translate.py turns
 # cy1-snd0.8j into gen/cs_6809.c, from tools/gen/cs_6809.cov (executed addresses only, no ROM data; regrow: PLAN.md module J)
 # plus a static walk from the vectors. Untranslated code TRAPS. gen/ is ROM-derived: never committed.
-get_filename_component(S21_SND_CS "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
-get_filename_component(S21_SND_REPO "${S21_SND_CS}/.." ABSOLUTE)
+get_filename_component(S21_SND_REPO "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
+# THE GAME (cybsled/host.cmake sets these; standalone: Cyber Sled): its folder, the generated files' prefix, the 6809 translator's
+# --game and the sound ROM
+if(NOT S21_GAME_DIR)
+  get_filename_component(S21_GAME_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+  set(S21_GEN_PFX cs)
+  set(S21_6809_GAME cs)
+  set(S21_SND_ROM cy1-snd0.8j)
+endif()
+set(S21_SND_CS ${S21_GAME_DIR})
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
-set(S21_6809_GEN ${S21_SND_CS}/gen/cs_6809.c)
+set(S21_6809_GEN ${S21_SND_CS}/gen/${S21_GEN_PFX}_6809.c)
 add_custom_command(OUTPUT ${S21_6809_GEN}
-  COMMAND ${Python3_EXECUTABLE} ${S21_SND_REPO}/tools/gen/m6809_translate.py --game cs --roms extracted
-          --cov tools/gen/cs_6809.cov --out gen/cs_6809.c
+  COMMAND ${Python3_EXECUTABLE} ${S21_SND_REPO}/tools/gen/m6809_translate.py --game ${S21_6809_GAME} --roms extracted
+          --cov tools/gen/${S21_GEN_PFX}_6809.cov --out gen/${S21_GEN_PFX}_6809.c --prefix s21_6809
   WORKING_DIRECTORY ${S21_SND_CS}
   DEPENDS ${S21_SND_REPO}/tools/gen/m6809_translate.py ${S21_SND_REPO}/tools/gen/m6809_decode.py
-          ${S21_SND_CS}/tools/gen/cs_6809.cov ${S21_SND_CS}/extracted/cy1-snd0.8j
+          ${S21_SND_CS}/tools/gen/${S21_GEN_PFX}_6809.cov ${S21_SND_CS}/extracted/${S21_SND_ROM}
   COMMENT "translating the 6809 sound program")
 set_source_files_properties(${S21_6809_GEN} PROPERTIES COMPILE_OPTIONS "-O2;-w")
 
@@ -60,13 +68,13 @@ endforeach()
 # gen/cs_c68.c (one case per instruction, executing ../io/m740_sem.h), from tools/gen/cs_c68.cov (addresses + lengths, no ROM
 # data) and a static walk. s21_io = the game library (no interpreter); s21_io_dev adds the oracle m37450.c (S21_C68=xlat|oracle|lockstep).
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
-get_filename_component(S21_CS_ "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
-set(S21_C68_GEN ${S21_CS_}/gen/cs_c68.c)
+set(S21_CS_ ${S21_GAME_DIR})
+set(S21_C68_GEN ${S21_CS_}/gen/${S21_GEN_PFX}_c68.c)
 add_custom_command(OUTPUT ${S21_C68_GEN}
-  COMMAND ${Python3_EXECUTABLE} ${S21_CS_}/../tools/gen/m740_translate.py --rom extracted/c68.bin --base 0x8000
-          --cov tools/gen/cs_c68.cov --out gen/cs_c68.c --prefix cs_c68
+  COMMAND ${Python3_EXECUTABLE} ${S21_SND_REPO}/tools/gen/m740_translate.py --rom extracted/c68.bin --base 0x8000
+          --cov tools/gen/${S21_GEN_PFX}_c68.cov --out gen/${S21_GEN_PFX}_c68.c --prefix s21_c68
   WORKING_DIRECTORY ${S21_CS_}
-  DEPENDS ${S21_CS_}/../tools/gen/m740_translate.py ${S21_CS_}/../tools/gen/m740_decode.py ${S21_CS_}/tools/gen/cs_c68.cov
+  DEPENDS ${S21_SND_REPO}/tools/gen/m740_translate.py ${S21_SND_REPO}/tools/gen/m740_decode.py ${S21_CS_}/tools/gen/${S21_GEN_PFX}_c68.cov
           ${S21_CS_}/extracted/c68.bin
   COMMENT "translating the C68 I/O MCU program (c68.bin)")
 set_source_files_properties(${S21_C68_GEN} PROPERTIES COMPILE_OPTIONS "-O2;-w")

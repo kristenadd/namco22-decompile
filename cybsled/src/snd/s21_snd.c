@@ -15,10 +15,10 @@
 /* THE 6809: the program TRANSLATED to C at build time (gen/cs_6809.c, tools/gen/m6809_translate.py; module J of
    cybsled/PLAN.md) -- the game library s21_snd has nothing else. The DEV library s21_snd_dev (-DS21_SND_DEV) also
    carries the interpreter m6809.c, the oracle, and runs it by default; S21_SND_CPU=xlat selects the translation there. */
-int cs_6809_step(m6809_t *c);
-extern const uint16_t cs_6809_spin[];
-extern const int cs_6809_nspin;
-static int (*cpu_step)(m6809_t *c) = cs_6809_step;
+int s21_6809_step(m6809_t *c);
+extern const uint16_t s21_6809_spin[];
+extern const int s21_6809_nspin;
+static int (*cpu_step)(m6809_t *c) = s21_6809_step;
 static int ff_on;                         /* the exact polling-loop fast-forward (translation only; S21_SND_NOFF=1: off) */
 static int ff_mon, ff_impure;             /* during a probe pass: did the pass touch anything but plain memory? */
 static uint8_t *cov_map;                  /* DEV S21_6809_COV=<file>: executed instruction addresses, [bank 0..7 | 8 = fixed][pc] */
@@ -191,12 +191,12 @@ int s21_snd_init(const uint8_t *snd, const uint8_t *voi[4], uint8_t *dpram)
 	{
 		const char *e = getenv("S21_SND_CPU");
 #ifdef S21_SND_DEV
-		cpu_step = (e && !strcmp(e, "xlat")) ? cs_6809_step : m6809_step;
+		cpu_step = (e && !strcmp(e, "xlat")) ? s21_6809_step : m6809_step;
 #else
 		(void)e;
 #endif
 		e = getenv("S21_SND_NOFF");
-		ff_on = cpu_step == cs_6809_step && !(e && *e && *e != '0');
+		ff_on = cpu_step == s21_6809_step && !(e && *e && *e != '0');
 		if (!cov_map && (e = getenv("S21_6809_COV")) && *e) { cov_map = calloc(9, 0x10000); cov_path = e; atexit(env_close); }
 	}
 	sb.c140_next = 0; sb.ym_next = 0; sb.out_next = 0;
@@ -274,7 +274,7 @@ static void audio_to_now(void)
 
 /* THE EXACT POLLING-LOOP FAST-FORWARD. The program idles in `STA $D001 ; BRA` (0xD059: 99% of its instructions) until
    the C140 timer's FIRQ. Within one s21_snd_run nothing outside the 6809 changes (the 68000s and the C68 run between
-   calls) except at the C140 timer event, so at a polling-loop head (cs_6809_spin, from the translator) with no
+   calls) except at the C140 timer event, so at a polling-loop head (s21_6809_spin, from the translator) with no
    interrupt pending: run ONE pass normally while watching the bus; if it came back to the head with every register
    unchanged, touched only plain memory (RAM / ROM / DPRAM reads, no-op writes) and took no interrupt, every further
    pass is identical and costs the same C cycles -- add whole passes, stopping 2 passes short of the next event (the
@@ -283,8 +283,8 @@ static void audio_to_now(void)
    it ran anything (the caller re-checks), 0 to take the normal path. Never on the interpreter. */
 static int is_spin(uint16_t pc)
 {
-	int lo = 0, hi = cs_6809_nspin - 1;
-	while (lo <= hi) { int m = (lo + hi) / 2; if (cs_6809_spin[m] == pc) return 1; if (cs_6809_spin[m] < pc) lo = m + 1; else hi = m - 1; }
+	int lo = 0, hi = s21_6809_nspin - 1;
+	while (lo <= hi) { int m = (lo + hi) / 2; if (s21_6809_spin[m] == pc) return 1; if (s21_6809_spin[m] < pc) lo = m + 1; else hi = m - 1; }
 	return 0;
 }
 static int ff_try(uint64_t end)
@@ -360,7 +360,7 @@ int s21_snd_bad_op(void) { return sb.cpu.bad_op; }
 void s21_snd_clear_bad_op(void) { sb.cpu.bad_op = 0; }
 int s21_snd_bank(void) { return sb.bank; }
 int s21_snd_trapped(uint16_t *pc) { if (pc) *pc = sb.cpu.trap_pc; return sb.cpu.trapped; }
-const char *s21_snd_cpu_name(void) { return cpu_step == cs_6809_step ? (ff_on ? "translated (fast-forward on)" : "translated") : "interpreter (DEV oracle)"; }
+const char *s21_snd_cpu_name(void) { return cpu_step == s21_6809_step ? (ff_on ? "translated (fast-forward on)" : "translated") : "interpreter (DEV oracle)"; }
 void s21_snd_set_replay(uint8_t (*rp)(uint16_t, uint8_t, void *), void *u) { sb.rp = rp; sb.rp_u = u; sb.cpu.replay = rp != NULL; }
 void s21_snd_force_firq(uint16_t pc) { sb.cpu.force_firq_pc = pc; }
 void s21_snd_force_reset(void) { sb.pending_reset = 1; }

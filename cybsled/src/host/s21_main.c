@@ -1,5 +1,5 @@
 /*
- * cs21_main.c -- Cyber Sled (System 21):
+ * s21_main.c -- a System 21 game (the table in s21_game.h: Cyber Sled cs21, Air Combat ac21):
  *   cs21 <romdir> [--window [N]] [--fullscreen]          the game in a window (engine/ss22_host.c: menu bar, display modes, pacing, sound)
  *   cs21 <romdir> --frames N [--shots DIR EVERY]         headless (the software picture to PPMs: the exact 496x480 oracle frame)
  *        [--glshots DIR EVERY [WxH]]                     headless GL picture at WxH (default 496x480) to DIR/fNNNNN_gl.ppm
@@ -9,7 +9,8 @@
  *                                                        frame mean error and % identical pixels (DIR: both pictures + a diff)
  *   dev: [--only master|slave] [--env-m FILE] [--env-s FILE] (cs21_trace: replay MAME's environment, tools/t3_run.sh)
  *        [--ipf N] [--slices N] [--stats EVERY] [--coin F] [--start F] [--play F] (headless scripted cabinet)
- * Settings: cs21_controls.cfg; the NVRAM (settings, calibration, high scores) in cs21.nv beside it, interactive runs only.
+ * Settings: the table's cfg_file (cs21_controls.cfg); the NVRAM (settings, calibration, high scores) in its nv_file (cs21.nv)
+ * beside it, interactive runs only. The dev switches' names keep Cyber Sled's CS_ prefix for every game.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,6 +19,7 @@
 #include "eng_args.h"
 #include "s21_board.h"
 #include "s21_cpu.h"
+#include "s21_game.h"
 #ifdef S21_WITH_HOST
 #include "ss22_host.h"
 #include "audio_out.h"
@@ -38,7 +40,7 @@
 const uint8_t *s21_host_picture(void) { return s21_video_rgb(); }
 static int pic_gl = 1;                              /* the window's picture: GL (default) or software (CS_PICTURE=sw) */
 int s21_host_use_gl(void) { return pic_gl; }
-void s21_host_gl_unavailable(void) { if (pic_gl) fprintf(stderr, "[cs21] no GL picture: the software picture\n"); pic_gl = 0; s21_video_set_sw3d(true); }
+void s21_host_gl_unavailable(void) { if (pic_gl) fprintf(stderr, "%s no GL picture: the software picture\n", s21_game.log_tag); pic_gl = 0; s21_video_set_sw3d(true); }
 bool eng_gl_open_headless(int w, int h);
 bool eng_gl_write_ppm(const char *path, int vw, int vh);
 void ss22_draw(int vw, int vh);                    /* src/host/s21_glutil.c: the picture as the window draws it */
@@ -90,13 +92,16 @@ static void glgate_summary(void)
 }
 static int snd_live;
 static void snd_set_output(bool live) { snd_live = live; }
-static const ss22_host_game game = {
-    .title = "Cyber Sled", .cfg_file = "cs21_controls.cfg", .tag = "CS", .shot_prefix = "cs",
+static ss22_host_game game = {
     .input_init = s21_input_init, .input_page = s21_input_page, .input_event = s21_input_event,
     .input_update = s21_input_update, .input_neutral = s21_input_neutral, .snd_set_output = snd_set_output,
-    .extra_page = s21_debug_page,
-    .paused_tick = s21_net_paused,                  /* online keepalive while the menu is open (src/link/s21_net.c) */
 };
+static void game_from_table(void)                    /* the window's game: the table's names and pages (s21_game.h) */
+{
+    game.title = s21_game.title; game.cfg_file = s21_game.cfg_file; game.tag = s21_game.tag; game.shot_prefix = s21_game.shot_prefix;
+    game.extra_page = s21_extra_page() ? s21_extra_page : NULL;
+    if (s21_game.online) game.paused_tick = s21_net_paused;   /* online keepalive while the menu is open (src/link/s21_net.c) */
+}
 /* the sound board makes 48 kHz stereo (src/snd); engine/audio_out.c takes the C352's 85,333 Hz four-channel stream, so it is
  * stretched to that rate (linear). TODO (HARD RULE 3): an input-rate setting in engine/audio_out.c instead (proposed patch). */
 static void audio_frame(void)
@@ -128,7 +133,7 @@ int main(int argc, char **argv)
     g_eng_disp_native_default = 1;    /* the board is 496x480: draw at the window's size, so the picture is resized once (s21_glutil.c) */
 #endif
 #ifdef S21_WITH_HOST
-    eng_win_startup("cybsled.log");     /* Windows: the program's own folder, the log beside the .exe, real pixel sizes (a no-op elsewhere) */
+    eng_win_startup(s21_game.log_file);     /* Windows: the program's own folder, the log beside the .exe, real pixel sizes (a no-op elsewhere) */
     static char *dflt[] = { NULL, "extracted", "--window", NULL };
     if (argc == 1) { dflt[0] = argv[0]; argv = dflt; argc = 3; }   /* no arguments (a double-click, the Windows how-to): play, in a window */
 #endif
@@ -167,25 +172,26 @@ int main(int argc, char **argv)
     }
     if (frames < 0) frames = window ? 0x7FFFFFFF : 600;
 #ifdef S21_WITH_HOST
-    if (!(romdir = cs21_rom_setup(romdir, window))) return 1;   /* first run: the chips out of MAME's zips (src/host/cs21_roms.c) */
+    if (!(romdir = s21_rom_setup(romdir, window))) return 1;    /* first run: the chips out of MAME's zips (src/host/s21_roms.c) */
 #endif
     if (!s21_init(romdir)) return 1;
     s21_set_only(onlyc);
-    /* the C67 programs run TRANSLATED (s21_dsp, gen/cs_c67_*.c, module E): no interpreter in the game (HARD RULE 1) */
+    /* the C67 programs run TRANSLATED (s21_dsp, gen/<pfx>_c67_*.c, module E): no interpreter in the game (HARD RULE 1) */
     if (env_m && !s21_cpu0_env_init(env_m)) { fprintf(stderr, "master environment not loaded (not a trace build?)\n"); return 1; }
     if (env_s && !s21_cpu1_env_init(env_s)) { fprintf(stderr, "slave environment not loaded (not a trace build?)\n"); return 1; }
 #ifdef S21_WITH_HOST
     s21_video_bind(g_s21.pal, g_s21.palext, g_s21.spr, g_s21.sprpos, &g_s21.vena);
     s21_board_quad_hooks((void (*)(const void *))s21_video_quad, s21_video_swap);
-    if (!s21_video_init(romdir)) fprintf(stderr, "[cs21] sprite ROMs missing: no sprites\n");
+    if (!s21_video_init(romdir)) fprintf(stderr, "%s sprite ROMs missing: no sprites\n", s21_game.log_tag);
     { const char *e = getenv("CS_PICTURE"); if (e && !strcmp(e, "sw")) pic_gl = 0; }
     int vmode = S21_OUT_SW;                         /* headless: the software picture, the oracle (--shots) */
     { const char *e = getenv("CS_NVRAM");             /* tests: a headless run from a given NVRAM file (read only) */
-      if (!window && e && s21_nvram_load(e)) fprintf(stderr, "[cs21] NVRAM from %s (not saved)\n", e); }
+      if (!window && e && s21_nvram_load(e)) fprintf(stderr, "%s NVRAM from %s (not saved)\n", s21_game.log_tag, e); }
     if (window) {
-        if (s21_nvram_load("cs21.nv")) fprintf(stderr, "[cs21] NVRAM from cs21.nv\n");
+        if (s21_nvram_load(s21_game.nv_file)) fprintf(stderr, "%s NVRAM from %s\n", s21_game.log_tag, s21_game.nv_file);
+        game_from_table();
         if (!ss22_host_open(&game, scale, fs)) return 1;
-        s21_net_window_init();                      /* the Online page (src/link/s21_net.c): inert until the player connects */
+        if (s21_game.online) s21_net_window_init();   /* the Online page (src/link/s21_net.c): inert until the player connects */
     } else if (glshots || glgate || gldraw) {
         if (glgate) { glshot_w = S21_W; glshot_h = S21_H; }
         if (!eng_gl_open_headless(glshot_w, glshot_h)) return 1;
@@ -283,15 +289,15 @@ int main(int argc, char **argv)
         if (window && !ss22_host_frame()) break;
 #endif
         if (stats && (f + 1) % stats == 0)
-            fprintf(stderr, "[cs21] frame %d: ins master %llu slave %llu (slave %s), traps %u/%u, vena %04X\n", f + 1,
+            fprintf(stderr, "%s frame %d: ins master %llu slave %llu (slave %s), traps %u/%u, vena %04X\n", s21_game.log_tag, f + 1,
                     (unsigned long long)g_s21.ins[0], (unsigned long long)g_s21.ins[1], g_s21.slave_reset ? "held" : "running",
                     s21_cpu0_traps(), s21_cpu1_traps(), g_s21.vena);
     }
 #ifdef S21_WITH_HOST
     glgate_summary();
     if (window) {
-        s21_net_restore_settings();
-        if (s21_nvram_save("cs21.nv")) fprintf(stderr, "[cs21] NVRAM saved to cs21.nv\n");
+        if (s21_game.online) s21_net_restore_settings();
+        if (s21_nvram_save(s21_game.nv_file)) fprintf(stderr, "%s NVRAM saved to %s\n", s21_game.log_tag, s21_game.nv_file);
         ss22_host_close();
     }
 #endif

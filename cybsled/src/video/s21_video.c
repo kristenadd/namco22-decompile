@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "s21_game.h"
 #include "s21_video.h"
 #include "s21_video_int.h"
 __attribute__((weak)) uint32_t s21_frame_no(void) { return 0; }   /* the board's frame count (src/board/s21_board.c); 0 without a board */
@@ -46,8 +47,7 @@ static bool slurp(const char *dir, const char *name, uint8_t *dst, size_t n)
 }
 bool s21_video_init(const char *romdir)
 {
-    static const char *obj[8] = { "cy1-obj0.5s", "cy1-obj1.5x", "cy1-obj2.3s", "cy1-obj3.3x",
-                                  "cy1-obj4.4s", "cy1-obj5.4x", "cy1-obj6.2s", "cy1-obj7.2x" };
+    const char *const *obj = s21_game.obj;     /* the game's eight sprite chips (s21_game.h) */
     if (!tiles) tiles = malloc(TILE_BYTES);
     uint8_t *chip = malloc(0x80000);
     if (!tiles || !chip) return false;

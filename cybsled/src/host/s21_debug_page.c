@@ -131,3 +131,5 @@ static void notes(void (*line)(const char *fmt, ...))
 }
 static const eng_ui_page page = { "Debug", 560, 230, 0, nrows, has_value, enabled, text, change, notes };
 const eng_ui_page *s21_debug_page(void) { return &page; }
+
+const eng_ui_page *s21_extra_page(void) { return s21_debug_page(); }   /* the window's page after Controls (s21_host.h) */

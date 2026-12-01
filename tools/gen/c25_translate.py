@@ -34,11 +34,15 @@ translation TRAPS LOUDLY (the master stops and says where) -- never skipped.
 (count = the number of words, no +1). Block 0 is the master DSP's program, block 1E16 the slave DSP's; the two
 chips run different programs at the same addresses, so cybsled generates one function per chip (--block 0
 -> cs_c67_master, --block 1E16 -> cs_c67_slave), each from its own chip's coverage.
+
+--game ac21: Air Combat (System 21, aircomb/), the same board and chip as Cyber Sled, but its two C67 programs are in the MASTER
+68000's ROM (ac2-mpr-u.3j even bytes / ac2-mpr-l.1j odd), not the data ROM: --block 38326 the master DSP's, --block 3A280 the
+slave's (same `count, count words` form, both landing at program 0x8000).
 """
 import argparse, os, re, sys
 
 ap = argparse.ArgumentParser()
-ap.add_argument('--game', required=True, choices=['pc', 'rr', 'tw', 'dd', 'tc', 'cs', 'am', 'ac'])
+ap.add_argument('--game', required=True, choices=['pc', 'rr', 'tw', 'dd', 'tc', 'cs', 'am', 'ac', 'ac21'])
 ap.add_argument('--roms', required=True)
 ap.add_argument('--cov', action='append', default=[])
 ap.add_argument('--out')
@@ -62,14 +66,17 @@ bios_img = {i: int(w, 16) for i, w in enumerate(re.findall(r'0x([0-9a-fA-F]{4})'
 assert len(bios_img) == 0x1000, f'{_inc}: expected 4096 BIOS words, found {len(bios_img)}'
 
 prog_base = 0x4000                           # where the uploaded programs land in program space
-if a.game == 'cs':
+S21 = ('cs', 'ac21')                         # the System 21 (C67) games
+if a.game in S21:
     # Cyber Sled (System 21): the C67's own internal ROM is the BIOS (c67.bin, 4096 BE words at program 0), the uploaded programs
     # live in the data ROM, ROM_LOAD16_BYTE (u = even byte), and land at program 0x8000 (cybsled/src/dsp/s21_dsp.c).
     b = open(os.path.join(a.roms, 'c67.bin'), 'rb').read()
     bios_img = {i: w for i, w in enumerate(words_be(b[:0x2000]))}
-    u = open(os.path.join(a.roms, 'cy1-data-u.3a'), 'rb').read(); l = open(os.path.join(a.roms, 'cy1-data-l.1a'), 'rb').read()
+    # Air Combat: the programs are in the master 68000's ROM, the same way (ac2-mpr-u.3j even bytes)
+    pair = ('cy1-data-u.3a', 'cy1-data-l.1a') if a.game == 'cs' else ('ac2-mpr-u.3j', 'ac2-mpr-l.1j')
+    u = open(os.path.join(a.roms, pair[0]), 'rb').read(); l = open(os.path.join(a.roms, pair[1]), 'rb').read()
     rom = bytearray(2 * len(u)); rom[0::2] = u; rom[1::2] = l
-    main_block = 0x0
+    main_block = 0x0 if a.game == 'cs' else 0x38326
     prog_base = 0x8000
 elif a.game == 'dd':
     # Dirt Dash (Super System 22): two 2 MB chips, MAME ROM_LOAD32_WORD_SWAP -- dt2vera.2 the high word of every long, dt2vera.1 the
@@ -126,7 +133,7 @@ blocks = [int(b, 16) for b in a.block] or [main_block]
 
 images = {'bios': bios_img}                  # tag -> {program address: word}
 for ca in blocks:
-    cnt = ((rom[ca] << 8) | rom[ca + 1]) + (0 if a.game == 'cs' else 1)
+    cnt = ((rom[ca] << 8) | rom[ca + 1]) + (0 if a.game in S21 else 1)
     if not 0 < cnt <= 0xC000: sys.exit(f'bad master program size {cnt} at {ca:X}')
     images[f'{ca:X}'] = {prog_base + i: w for i, w in enumerate(words_be(rom[ca + 2: ca + 2 + 2 * cnt]))}
 cnt = len(images[f'{main_block:X}']) if f'{main_block:X}' in images else 0
@@ -241,7 +248,7 @@ dispatch = []
 for tag, img in images.items():
     seeds = set(cov[tag])
     if tag == 'bios': seeds |= {0x0000, 0x0002, 0x0004, 0x0006, 0x0018, 0x001A, 0x001C, 0x001E}
-    elif a.game == 'cs':
+    elif a.game in S21:
         # the C67 BIOS enters an uploaded program at its first word, and forwards the chip's vectors (INT0/1/2 at 2/4/6, TINT/RINT/
         # XINT/TRAP at 0x18..0x1E) to `B` entries at program+2..+0xE: a per-image walk cannot follow the BIOS's jumps there
         seeds |= {prog_base + 2 * k for k in range(8)}

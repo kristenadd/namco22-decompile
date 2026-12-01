@@ -2,7 +2,7 @@
  * Behaviour reproduced from MAME's namco68 / m3745x devices (a reference only, not copied).
  *
  * THE PROGRAM (c68.bin) RUNS TRANSLATED (HARD RULE 1, PLAN.md "Module K"): gen/cs_c68.c, generated at build time by
- * tools/gen/m740_translate.py, executes m740_sem.h -- cs_c68_step() / cs_c68_reset(). The game library (s21_io) has no
+ * tools/gen/m740_translate.py, executes m740_sem.h -- s21_c68_step() / s21_c68_reset(). The game library (s21_io) has no
  * interpreter. The DEV library (s21_io_dev, -DS21_IO_DEV) adds the oracle m37450.c and selects with S21_C68=
  *   oracle (the DEV default) | xlat | lockstep  -- lockstep: the translation drives the board, an interpreter SHADOW executes
  *   every instruction on a replay of the translation's bus accesses (ROM excepted) and every register is compared;
@@ -15,8 +15,8 @@
 #include "m37450.h"
 #include "s21_sched.h"
 
-void cs_c68_reset(m740_t *c);   /* gen/cs_c68.c: the translated program */
-int  cs_c68_step(m740_t *c);
+void s21_c68_reset(m740_t *c);   /* gen/cs_c68.c: the translated program */
+int  s21_c68_step(m740_t *c);
 
 /* M3745x interrupt request bits */
 #define IRQ1_INT1       0x04
@@ -258,7 +258,7 @@ static int lockstep_step(void)
 	m740_t *c = &io.cpu;
 	uint16_t vec0 = c->irq_vector;
 	lg_n = lg_i = lg_bad = 0;
-	int r = cs_c68_step(c);
+	int r = s21_c68_step(c);
 	if (c->trapped) return r;
 	{ static long long inj = -2; if (inj == -2) { const char *e = getenv("S21_C68_LS_INJECT"); inj = e ? atoll(e) : -1; }   /* negative control */
 	  if (inj >= 0 && (long long)ls_steps == inj) c->a ^= 0x01; }
@@ -328,7 +328,7 @@ static int cpu_step(void)
 	if (c68_mode == C68_ORACLE) return m740_step(&io.cpu);
 	if (c68_mode == C68_LOCKSTEP) return lockstep_step();
 #endif
-	return cs_c68_step(&io.cpu);
+	return s21_c68_step(&io.cpu);
 }
 
 static void cpu_reset(void)
@@ -340,7 +340,7 @@ static void cpu_reset(void)
 	if (c68_mode == C68_ORACLE) m740_reset(&io.cpu);
 	else
 #endif
-	cs_c68_reset(&io.cpu);
+	s21_c68_reset(&io.cpu);
 	recalc_irqs();
 #ifdef S21_IO_DEV
 	if (c68_mode == C68_LOCKSTEP) sh_sync();

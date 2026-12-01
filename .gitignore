@@ -132,6 +132,17 @@ __pycache__/
 /cybsled/cs21.nv
 /cybsled/cs21.nv.tmp
 /cybsled/screenshots/
+/aircomb/build/
+/aircomb/extracted/
+/aircomb/aircomb_*.bin
+/aircomb/gen/ac_c67_*.c
+/aircomb/gen/ac_6809.c
+/aircomb/gen/ac_c68.c
+/aircomb/ac21_controls.cfg
+/aircomb/ac21.nv
+/aircomb/ac21.nv.tmp
+/aircomb/screenshots/
+/aircomb/trace-*/
 *.log
 *.ppm
 

@@ -22,6 +22,7 @@
 #include "eng_gl.h"
 #include "s21_host.h"
 #include "s21_video.h"
+#include "s21_game.h"                  /* widescreen: only for a game whose DSP / 68000 hooks are known (Cyber Sled) */
 
 #include "eng_display.h"
 void s21_dsp_set_view_extra(int px);             /* src/dsp/s21_dsp.h */
@@ -42,7 +43,7 @@ static void draw_sw(int px, int py, int vw, int vh);
  * spans the board's 496), 0 when it is not widescreen -- Widescreen off, a 4:3 (or narrower) picture, or the software picture. */
 int s21_wide_extra(int fw, int fh)
 {
-    if (!g_eng_disp.wide || !s21_host_use_gl() || fw <= 0 || fh <= 0 || fw * 3 <= fh * 4 + 3) return 0;
+    if (!s21_game.widescreen || !g_eng_disp.wide || !s21_host_use_gl() || fw <= 0 || fh <= 0 || fw * 3 <= fh * 4 + 3) return 0;
     const double bxw = S21_PIC_W * (double)fw / (fh * 4.0 / 3.0);
     const int e = (int)((bxw - S21_PIC_W) / 2.0 + 0.999);
     return e > 0 ? e : 0;
