@@ -496,10 +496,13 @@ static NMSheetDelegate *g_sheet_delegate;
 
 static void menu_closed_by_user(void) { if (eng_ui_is_open()) eng_ui_set_open(false); }
 
+static void hide(void);
 static void show(void)
 {
     UIViewController *host = host_controller();
     if (!host || g_shown) return;
+    static int hooked;                                   /* File > Restart restarts the game in place (ios_main.m): the sheet goes first */
+    if (!hooked) { hooked = 1; namco_ios_atrestart(hide); }
     NMPageController *root = [[NMPageController alloc] initWithPage:-1 list:-1];
     g_nav = [[UINavigationController alloc] initWithRootViewController:root];
     g_nav.navigationBar.prefersLargeTitles = YES;

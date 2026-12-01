@@ -118,8 +118,6 @@ static void restart_now(void)
     R->armed = 0; R->wanted = 0;
     for (int i = 0; i < R->nhooks; i++) R->hooks[i]();
     R->nhooks = 0;
-    void namco_native_menu_sync(bool open);
-    namco_native_menu_sync(false);
     namco_ios_touch_shutdown();
     namco_ios_sdl_quit();
     for (int i = 0; i < R->nkeep; i++) memcpy(R->keep[i].save, R->keep[i].at, R->keep[i].size);
