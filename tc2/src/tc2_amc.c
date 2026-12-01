@@ -667,7 +667,7 @@ double tc2_amc_force(void)            /* for the wheel, once a host frame: the f
 
 /* the program: the game's translation (tc2_game.amc_run), or -- dev builds only, $TC2_AMC=oracle -- MAME's interpreter
  * (tools/f2mc16/oracle: tc2_amc_oracle_run is linked into the dev target motoxgo_amcoracle, never into the game) */
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__APPLE__)   /* Apple's linker, like Windows', takes no undefined weak function: no oracle there */
 __attribute__((weak)) void tc2_amc_oracle_run(f2mc_cpu *c);
 #define AMC_ORACLE tc2_amc_oracle_run
 #else

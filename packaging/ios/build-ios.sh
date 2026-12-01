@@ -112,7 +112,7 @@ ridgerac|rc|Ridge Racer|ridgeracer|ridgerac.zip namcoc74.zip||extracted --window
 cybsled|cs21|Cyber Sled|cybersled|cybsled.zip namcoc67.zip namcoc68.zip||extracted --window|twinstick
 tc2|tc2|Time Crisis 2|timecrisis2|timecrs2.zip|namco_tssio.zip|--window|gun-esc
 crszone|crszone|Crisis Zone|crisiszone|crszone.zip|namco_csz1.zip|--window|gun-esc
-aking|aking|Angler King|anglerking|aking.zip||--window|angler
+aking|aking|Angler King|anglerking|aking.zip|namco_fca10.zip|--window|angler
 motoxgo|motoxgo|Motocross Go!|motocrossgo|motoxgo.zip||--window|motocross
 "
 VERSION=$(git describe --tags --always 2>/dev/null || echo dev); VERSION=${VERSION#v}

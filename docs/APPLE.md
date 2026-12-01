@@ -64,7 +64,7 @@ on Linux, e.g. `cd raverace && ../build-mac/raverace/rr extracted --window 2`.
 |---|---|
 | All 14: Prop Cycle, Rave Racer, Tokyo Wars, Dirt Dash, Armadillo Racing, Time Crisis, Ace Driver, Cyber Commando, Ridge Racer 2, Ridge Racer, Cyber Sled, Time Crisis 2, Crisis Zone, Angler King | build and run (attract mode checked in a window; Rave Racer and Ridge Racer also as installed .apps) |
 | Air Combat 22 | builds and runs (attract mode checked headless, `--frames 1500 --shots`) |
-| Motocross Go! | in the build tables (System 23, Time Crisis 2's host, as Angler King); not built yet: no ROM set here to translate its programs from |
+| Motocross Go! | builds (System 23, Time Crisis 2's host, as Angler King); not run yet |
 
 ## iOS and iPadOS
 
@@ -119,12 +119,16 @@ and touching the screen brings them back. `NAMCO_TOUCH_TRACE=1` logs what they s
 
 | Game | iOS |
 |---|---|
-| Rave Racer | builds; runs in the Simulator with ROMs imported through the document picker (attract mode, coin, menus and touch controls checked) |
-| Prop Cycle | builds; runs in the Simulator with `propcycl.zip` copied into the app's `roms/` folder (attract mode checked) |
-| the others | not built for iOS yet: see the plan below |
+| All 16 | build for the Simulator and for devices, and are installed on an iPhone 18 Pro Max |
+| Rave Racer, Prop Cycle | run in the Simulator (attract mode, coin, menus and touch controls checked) |
+| Ridge Racer | runs on the iPhone 18 Pro Max and in the Simulator (measured on the phone: see below) |
+| Air Combat 22, Time Crisis | run in the Simulator (coin, start, the stick / point-and-shoot and COVER checked) |
+| Time Crisis 2, Angler King | run in the Simulator, System 23's software picture at 60 fps (attract mode, MENU checked) |
+| the rest | built and installed, not yet run on iOS |
 
-For devices, Rave Racer's Xcode project (`--xcode`) builds for iPhone/iPad (iOS 15 or later); running it on a device
-needs your signing team and has not been tried yet.
+The System 23 games (Time Crisis 2, Crisis Zone, Angler King, Motocross Go!) draw with their software back end on
+iOS: the GPU renderer (`tc2/src/tc2_gl.c`) needs GLSL 1.30, which OpenGL ES 2 through gl4es does not have, so it is
+compiled as a stub there and the window shows `tc2_render.c`'s picture, as on a PC without GLSL 1.30.
 
 ## App icons from SteamGridDB logos
 
@@ -250,18 +254,15 @@ and only adds to its target.
 
 ## The rest of the games on iOS: the plan
 
-1. **Build each game with `build-ios.sh`** and fix what clang or the iOS SDK reject. The System 22 / Super 22 games share
-   the engine and Rave Racer's start-up, so Ace Driver, Cyber Commando and Ridge Racer 2 (Rave Racer's board) and
-   Tokyo Wars, Dirt Dash, Armadillo Racing and Time Crisis (`engine/ss22_*`) should need little. The table in
-   `build-ios.sh` already lists their zips, arguments and touch layouts.
-2. **System 23** (Time Crisis 2, Crisis Zone, Angler King) has its own host (`tc2/`): check its GL use under gl4es
-   (`tc2/src/tc2_window.c`), its second-copy launch for link play (`fork`/`exec`, not possible on iOS: hide the menu
-   item there), and its `prog.bin`/`sub.bin`/`io.bin` program images, which the build makes from the ROMs.
+1. **Run every game on a device**: all 16 build and install; most have only been run in the Simulator.
+2. **System 23 link play:** the second copy on one device (`fork`/`exec`) is not possible on iOS; hide that menu item there.
+   A GPU picture for System 23 would need its shaders rewritten for GLSL ES (or MetalANGLE's ES 3).
 3. **Cyber Sled:** its coroutines (`ucontext`) are declared but deprecated on iOS, so a
    small assembly context switch (as the Windows build uses fibers) is the safe replacement.
-4. **Gun and trackball games:** a tap aims and fires; add an on-screen trigger/pedal for Time Crisis's foot pedal, and a
-   drag-to-roll trackball for Armadillo Racing.
-5. **Per-game touch layouts** labelled with each game's own button names (from its pad bindings).
+4. **Armadillo Racing:** a drag-to-roll trackball instead of the stick.
+5. **Ridge Racer and Ridge Racer 2's selection screens** (course, transmission) choose by where the wheel is, and these
+   two games do not tell the runtime when they are on one (`rr_game_t.select_addr`, as Rave Racer and Ace Driver do),
+   so a stick's or the touch steering's wheel springs back to the centre option when let go.
 6. **Performance on devices:** the Simulator renders OpenGL ES in software. Ridge Racer is measured on an iPhone 18 Pro
    Max (above); with MetalANGLE a few hitches a minute remain (spikes of 30-90 ms, possibly first-use shader or texture
    work): find them, and measure the other games.

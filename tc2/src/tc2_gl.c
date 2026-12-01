@@ -25,8 +25,24 @@
 #include <stdlib.h>
 #include <string.h>
 #include <SDL2/SDL.h>
-#include <SDL2/SDL_opengl.h>
 #include "tc2_build.h"
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+#if defined(__APPLE__) && TARGET_OS_IPHONE
+/* iOS (packaging/ios): OpenGL ES 2 through gl4es has no GLSL 1.30, so there is no GPU picture: tc2_gl_init says so and the
+ * window shows the software back end's (tc2_render.c), as on a PC without GLSL 1.30. */
+int tc2_gl_init(void) { return 0; }
+int tc2_gl_ok(void) { return 0; }
+int tc2_gl_scale(void) { return 1; }
+int tc2_gl_wide(void) { return 0; }
+void tc2_gl_set_wide(int e) { (void)e; }
+void tc2_gl_set_scale(int s) { (void)s; }
+unsigned tc2_gl_draw(const tc2_built *b) { (void)b; return 0; }
+void tc2_gl_read(uint32_t *rgba) { (void)rgba; }
+int tc2_gl_read_full(uint8_t *rgb, int cap) { (void)rgb; (void)cap; return 0; }
+#else
+#include <SDL2/SDL_opengl.h>
 
 /* the post-1.1 entry points, from the driver at run time (the same on Linux and Windows) */
 #define GLFN(T, n) static T p_##n;
@@ -502,3 +518,4 @@ int tc2_gl_read_full(uint8_t *rgb, int cap)
     p_glBindFramebuffer(GL_FRAMEBUFFER, 0);
     return fbw;
 }
+#endif /* not iOS */
