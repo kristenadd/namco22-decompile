@@ -431,10 +431,19 @@ static const float kAlphaIdle = 0.9f, kAlphaPlaying = 0.35f;
     int ntop = 0;
     const out_t tops[] = { L->coin, L->top_start, L->top_view, L->menu };
     for (int i = 0; i < 4; i++) ntop += !SKIP(tops[i]);
-    const float tw = 0.22f, th = 0.085f, gap = 0.03f;
-    float tx = A / 2 - (ntop * tw + (ntop - 1) * gap) / 2 + tw / 2;
+    /* each pill as wide as its label needs (START / VIEW is longer than COIN), at least 0.22 */
+    const float th = 0.085f, gap = 0.03f;
+    float tws[4], total = 0;
+    UIFont *tf = [UIFont systemFontOfSize:th * H * 0.36f weight:UIFontWeightHeavy];
+    for (int j = 0; j < ntop && k + j < _n; j++) {
+        NSString *t = [_c[k + j].view isKindOfClass:UILabel.class] ? ((UILabel *)_c[k + j].view).text : @"";
+        const float need = (float)[t sizeWithAttributes:@{ NSFontAttributeName: tf }].width / H + th * 0.9f;
+        tws[j] = need > 0.22f ? need : 0.22f;
+        total += tws[j];
+    }
+    float tx = A / 2 - (total + (ntop - 1) * gap) / 2;
     const float ty = (float)e.top / H + 0.02f + th / 2;
-    for (int i = 0; i < 4; i++) if (!SKIP(tops[i])) { PUT(tx, ty, tw, th); tx += tw + gap; }
+    for (int i = 0, j = 0; i < 4; i++) if (!SKIP(tops[i])) { PUT(tx + tws[j] / 2, ty, tws[j], th); tx += tws[j] + gap; j++; }
 #undef PUT
 #undef SKIP
     /* draw */
