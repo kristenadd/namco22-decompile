@@ -124,6 +124,8 @@ static bool page_is_actions(int p)
  * label), Cyber Sled's "Test switch"; "Service button" (a press -- or, Cyber Sled, a binding row: its pad's LB is the button) */
 static bool is_test_label(NSString *l) { return [l hasPrefix:@"Test mode"] || [l hasPrefix:@"Test switch"]; }
 static bool is_service_label(NSString *l) { return [l hasPrefix:@"Service button"]; }
+static bool is_restart_label(NSString *l) { return [l hasPrefix:@"Restart"]; }
+static bool is_exit_label(NSString *l) { return [l isEqualToString:@"Exit"]; }
 static bool find_row(bool (*is)(NSString *), int *page, int *row)
 {
     for (int p = 0; p < eng_ui_npages(); p++) {
@@ -252,6 +254,7 @@ static void menu_closed_by_user(void);
 @implementation NMPageController {
     NSArray<NSNumber *> *_actionPages, *_pages;
     int _testPage, _testRow;                    /* the game's Test row (-1: none) */
+    int _exitPage, _exitRow;                    /* a Restart made from Exit (-1: none), for a game whose menu has no Restart */
     BOOL _dragging;
     UIAlertController *_capture;
 }
@@ -290,6 +293,11 @@ static void menu_closed_by_user(void);
     for (int i = 0; i < eng_ui_npages(); i++) [page_is_actions(i) ? a : p addObject:@(i)];
     _actionPages = a; _pages = p;
     if (!find_row(is_test_label, &_testPage, &_testRow)) _testPage = _testRow = -1;
+    /* every game gets a Restart: one whose menu has none (Rave Racer's runtime) restarts through its Exit -- iOS restarts a game
+     * that quits after a restart was asked for (ios_main.m) */
+    int rp, rr;
+    if (_actionPages.count && !find_row(is_restart_label, &rp, &rr) && find_row(is_exit_label, &_exitPage, &_exitRow)) {}
+    else _exitPage = _exitRow = -1;
 }
 
 - (void)refresh
@@ -309,7 +317,7 @@ static void menu_closed_by_user(void);
 }
 - (NSInteger)tableView:(UITableView *)tv numberOfRowsInSection:(NSInteger)s
 {
-    if (_page < 0) return s < (NSInteger)_actionPages.count ? (NSInteger)page_rows(_actionPages[s].intValue).count :
+    if (_page < 0) return s < (NSInteger)_actionPages.count ? (NSInteger)page_rows(_actionPages[s].intValue).count + (s == 0 && _exitPage >= 0) :
                           s == [self testSection] ? 1 : (NSInteger)_pages.count;
     if (_listRow >= 0) return eng_ui_row_list(_page, _listRow);
     return (NSInteger)page_rows(_page).count;
@@ -331,6 +339,13 @@ static void menu_closed_by_user(void);
 {
     UITableViewCell *c = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil];
     UIListContentConfiguration *cfg;
+    if ([self isMadeRestart:ip]) {                                           /* Restart, made from Exit */
+        cfg = [UIListContentConfiguration cellConfiguration];
+        cfg.text = @"Restart";
+        cfg.textProperties.color = UIColor.tintColor;
+        c.contentConfiguration = cfg;
+        return c;
+    }
     if (_page < 0 && ip.section == [self testSection]) {                     /* the Test switch */
         cfg = [UIListContentConfiguration cellConfiguration];
         cfg.text = @"Test Mode";
@@ -427,6 +442,11 @@ static void menu_closed_by_user(void);
 }
 
 - (int)pageOf:(NSIndexPath *)ip { return _page < 0 ? _actionPages[ip.section].intValue : _page; }
+- (BOOL)isMadeRestart:(NSIndexPath *)ip
+{
+    return _page < 0 && _exitPage >= 0 && ip.section == 0 && _actionPages.count &&
+           ip.row == (NSInteger)page_rows(_actionPages[0].intValue).count;
+}
 - (NSInteger)testSection { return _testPage >= 0 ? (NSInteger)_actionPages.count : -1; }
 - (NSInteger)pagesSection { return (NSInteger)_actionPages.count + (_testPage >= 0); }
 - (void)testSwitched:(UISwitch *)sw { if (_testPage >= 0) test_toggle(_testPage, _testRow); [self refresh]; }
@@ -444,6 +464,13 @@ static void menu_closed_by_user(void);
 - (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip
 {
     _focus = ip;
+    if ([self isMadeRestart:ip]) {
+        void namco_ios_request_restart(void);
+        namco_ios_request_restart();
+        do_change(_exitPage, _exitRow, 0);                 /* the game quits, and is started again in place */
+        [tv deselectRowAtIndexPath:ip animated:YES];
+        return;
+    }
     if (_page < 0 && ip.section == [self testSection]) {                     /* a pad's A on the switch */
         if (_testPage >= 0) test_toggle(_testPage, _testRow);
         [self refresh];
