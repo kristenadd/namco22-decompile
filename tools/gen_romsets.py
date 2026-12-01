@@ -6,6 +6,8 @@
 Sources, the same lists people read:
   * docs/ROM_CHECKSUMS.md: one section per game, a table of chip files (name, size, MD5, CRC32).
   * acedriver/tools/setup_roms.py GAMES["victlap"]: Ace Driver: Victory Lap, which has no table there (no MD5).
+  * SCRIPT_SETS below: games with no table there yet, read from their own setup_roms.py (MD5s from docs/roms/<set>.md5
+    where that file exists).
 
 Each set's files are what ends up in the game's extracted/ folder, including the chips MAME keeps in zips of
 their own (BIOS chips such as c74.bin from namcoc74.zip, I/O board programs such as namco_tssio.zip's):
@@ -13,6 +15,7 @@ their own (BIOS chips such as c74.bin from namcoc74.zip, I/O board programs such
 "setup" names the game's own setup_roms.py, which tools/assemble_roms.py --install runs on the assembled set.
 Run it again after changing ROM_CHECKSUMS.md.
 """
+import ast
 import json
 import os
 import re
@@ -45,11 +48,22 @@ SETUP = {
     "cybrcomm": ("acedriver/tools/setup_roms.py", ["--game", "cybrcomm"], "folder"),
     "ridgera2": ("acedriver/tools/setup_roms.py", ["--game", "ridgera2"], "folder"),
     "ridgerac": ("acedriver/tools/setup_roms.py", ["--game", "ridgerac"], "folder"),
+    "airco22b": ("airco22/tools/setup_roms.py", [], "folder"),
+    "motoxgo": ("motoxgo/tools/setup_roms.py", [], "zips"),
+    "ridgerac": ("acedriver/tools/setup_roms.py", ["--game", "ridgerac"], "folder"),
     "cybsled": ("cybsled/tools/setup_roms.py", [], "zips"),
     "timecrs2": ("tc2/tools/setup_roms.py", [], "zips"),
     "crszone": ("crszone/tools/setup_roms.py", [], "zips"),
     "aking": ("aking/tools/setup_roms.py", [], "zips"),
 }
+# Games without a table in ROM_CHECKSUMS.md: set -> (title, version, extracted dir, setup script, the dict in it that maps
+# chip name -> (size, crc32)). The script is parsed, not run. Once a game gets a table there, drop it here.
+SCRIPT_SETS = {
+    "airco22b": ("Air Combat 22", "Japan, ACS1 Ver.B", "airco22/extracted", "airco22/tools/setup_roms.py", "REQUIRED"),
+    "motoxgo": ("Motocross Go!", "World, MG3 Ver.A", "motoxgo/extracted", "motoxgo/tools/setup_roms.py", "CHIPS"),
+}
+DEVICE_ZIP[("motoxgo", "asca-3a.ic14")] = "namco_asca3a"     # the JVS I/O board's H8/3334 (motoxgo/tools/setup_roms.py)
+
 # Files a game runs without (see each game's setup_roms.py OPTIONAL).
 OPTIONAL = {("tokyowar", "tokyowar_defaults.nv")}
 
@@ -98,11 +112,39 @@ def victlap():
             "extracted_dir": "acedriver/extracted_victlap", "files": sorted(files.values(), key=lambda e: e["name"])}
 
 
+def script_set(name):
+    title, version, dest, script, var = SCRIPT_SETS[name]
+    table = None
+    with open(os.path.join(ROOT, script), encoding="utf-8") as f:
+        for node in ast.parse(f.read()).body:
+            if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == var for t in node.targets):
+                table = ast.literal_eval(node.value)
+    if not table:
+        raise SystemExit(f"No {var} table in {script}")
+    md5s = {}
+    md5_file = os.path.join(ROOT, "docs", "roms", name + ".md5")
+    if os.path.exists(md5_file):
+        with open(md5_file, encoding="utf-8") as f:
+            md5s = {parts[1]: parts[0] for parts in (l.split() for l in f) if len(parts) == 2}
+    files = []
+    for chip, (size, crc) in sorted(table.items()):
+        e = {"name": chip, "size": size, "crc32": f"{crc:08x}"}
+        if chip in md5s:
+            e["md5"] = md5s[chip]
+        if chip in BIOS_ZIP:
+            e["mame_zip"] = BIOS_ZIP[chip]
+        if (name, chip) in DEVICE_ZIP:
+            e["mame_zip"] = DEVICE_ZIP[(name, chip)]
+        files.append(e)
+    return {"name": name, "title": title, "version": version, "extracted_dir": dest, "files": files}
+
+
 def main():
     sets = parse_doc()
     if not sets:
         raise SystemExit(f"No sets found in {DOC}")
     sets.append(victlap())
+    sets += [script_set(n) for n in SCRIPT_SETS if n not in {s["name"] for s in sets}]
     for s in sets:
         script, extra, kind = SETUP[s["name"]]
         s["setup"] = {"script": script, "args": extra, "input": kind}

@@ -19,7 +19,7 @@ Get-FileHash -Algorithm MD5 *
 (or `certutil -hashfile <file> MD5` for one file), and compare with the table. The **CRC32** column is the one MAME's own
 ROM lists show.
 
-All the lists, plus Ace Driver: Victory Lap's, are also in one machine-readable file, [`roms/romsets.json`](roms/romsets.json)
+All the lists, plus Ace Driver: Victory Lap's, Air Combat 22's and Motocross Go!'s (from their setup scripts), are also in one machine-readable file, [`roms/romsets.json`](roms/romsets.json)
 (each set's files with size, CRC32 and MD5; rebuild it with `python3 tools/gen_romsets.py` after changing this page).
 `tools/assemble_roms.py` uses it to collect every set from a folder of zips and loose files, by CRC32 rather than by name:
 
