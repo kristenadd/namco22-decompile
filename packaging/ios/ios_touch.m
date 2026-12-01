@@ -119,7 +119,13 @@ static void push_state(void)
         for (int b = 0; b < SDL_CONTROLLER_BUTTON_MAX && n < 100; b++) if (btn_count[b]) n += snprintf(now + n, sizeof now - n, "b%d ", b);
         snprintf(now + n, sizeof now - n, "lx %.2f ly %.2f ry %.2f lt %.2f rt %.2f cover %d", stick_ax[0], stick_ax[1], stick_ax[3],
                  fmaxf(stick_ax[4], trig[0]), fmaxf(stick_ax[5], trig[1]), cover_held);
-        if (strcmp(now, last)) { SDL_Log("touch: %s", now); strcpy(last, now); }
+        if (strcmp(now, last)) {
+            /* what a game reads (SDL's game-controller view of the pad, as of the last event pump) */
+            SDL_GameController *gc = SDL_GameControllerFromInstanceID(SDL_JoystickInstanceID(vjs));
+            SDL_Log("touch: %s | game reads lt %d rt %d lx %d", now, gc ? SDL_GameControllerGetAxis(gc, SDL_CONTROLLER_AXIS_TRIGGERLEFT) : -1,
+                    gc ? SDL_GameControllerGetAxis(gc, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) : -1, gc ? SDL_GameControllerGetAxis(gc, SDL_CONTROLLER_AXIS_LEFTX) : -1);
+            strcpy(last, now);
+        }
     }
     for (int b = 0; b < SDL_CONTROLLER_BUTTON_MAX; b++) {
         int on = btn_count[b] > 0;
@@ -130,7 +136,11 @@ static void push_state(void)
         float v = stick_ax[a];
         if (a == SDL_CONTROLLER_AXIS_TRIGGERLEFT) v = fmaxf(v, trig[0]);
         if (a == SDL_CONTROLLER_AXIS_TRIGGERRIGHT) v = fmaxf(v, trig[1]);
-        SDL_JoystickSetVirtualAxis(vjs, a, ax16(v));
+        /* a virtual pad's trigger is read over the joystick axis's FULL range (SDL's mapping "a4": -32768 = released,
+         * 32767 = full), so 0..1 goes to -1..1 -- a raw 0 is a trigger half pressed, which held the pedals down */
+        if (a == SDL_CONTROLLER_AXIS_TRIGGERLEFT || a == SDL_CONTROLLER_AXIS_TRIGGERRIGHT)
+            SDL_JoystickSetVirtualAxis(vjs, a, v <= 0 ? SDL_JOYSTICK_AXIS_MIN : ax16(v * 2 - 1));
+        else SDL_JoystickSetVirtualAxis(vjs, a, ax16(v));
     }
 }
 
