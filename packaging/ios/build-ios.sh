@@ -103,6 +103,7 @@ raverace|rr|Rave Racer|raveracer|raverace.zip namcoc74.zip||extracted --window|p
 tokyowar|tw|Tokyo Wars|tokyowars|tokyowar.zip||extracted --window|pad
 dirtdash|dd|Dirt Dash|dirtdash|dirtdash.zip|dirtdasha.zip|extracted --window|pad
 adillor|am|Armadillo Racing|armadilloracing|adillor.zip||extracted --window|pad
+airco22|ac|Air Combat 22|aircombat22|airco22b.zip||extracted --window|pad
 timecris|tc|Time Crisis|timecrisis|timecris.zip||extracted --window|gun
 acedriver|ad|Ace Driver|acedriver|acedrive.zip namcoc74.zip||extracted --window|pad
 cybrcomm|cc|Cyber Commando|cybercommando|cybrcomm.zip namcoc74.zip||extracted --window|pad
@@ -112,6 +113,7 @@ cybsled|cs21|Cyber Sled|cybersled|cybsled.zip namcoc67.zip namcoc68.zip||extract
 tc2|tc2|Time Crisis 2|timecrisis2|timecrs2.zip|namco_tssio.zip|--window|gun
 crszone|crszone|Crisis Zone|crisiszone|crszone.zip|namco_csz1.zip|--window|gun
 aking|aking|Angler King|anglerking|aking.zip||--window|gun
+motoxgo|motoxgo|Motocross Go!|motocrossgo|motoxgo.zip||--window|pad
 "
 VERSION=$(git describe --tags --always 2>/dev/null || echo dev); VERSION=${VERSION#v}
 built=()
@@ -120,7 +122,7 @@ for G in "${GAMES[@]}"; do
     IFS='|' read -r SHORT TGT NAME BID ZIPS EXTRA ARGS TOUCH ENVV <<< "$line"
     DIR=$SHORT; [ "$SHORT" = propcycle ] && DIR=.
     [ -n "$(ls -A "$DIR/extracted" 2>/dev/null)" ] || fail "$NAME: $DIR/extracted/ is empty -- its programs are translated from the ROMs at build time (docs/ROM_SETUP.md)"
-    case "$DIR" in tc2|crszone|aking) [ -f "$DIR/sub.bin" ] || ( cd "$DIR" && python3 tools/make_prog.py extracted >/dev/null ) ;; esac
+    case "$DIR" in tc2|crszone|aking|motoxgo) [ -f "$DIR/sub.bin" ] || ( cd "$DIR" && python3 tools/make_prog.py extracted >/dev/null ) ;; esac
     echo "--- $NAME ($MODE, $IOS_GL)"
     ICON=$(python3 packaging/steamgriddb.py icon "$SHORT") || ICON=""     # drawn from its SteamGridDB logo, else the Linux icon
     CFG=(-S packaging/ios "${IOSFLAGS[@]}" -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_EXE_LINKER_FLAGS="$SDL_LDFLAGS"

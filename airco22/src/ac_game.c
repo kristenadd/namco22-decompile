@@ -19,7 +19,8 @@ bool ac_c25_exec(c71_t *d, int pc);          /* gen/ac_c25.c */
 static const eng_rom_t k_roms[] = {
     {"acs1verb.1", 0x100000}, {"acs1verb.2", 0x100000}, {"acs1verb.3", 0x100000}, {"acs1verb.4", 0x100000},
     {"acs1data.8k", 0x80000},
-    {"acs1scg0.12f", 0x200000}, {"acs1scg1.10f", 0x200000},
+    /* MAME sets also carry the sprite ROMs under their duplicate board positions only (acs1scg0.12l / acs1scg1.10l: the same data) */
+    {"acs1scg0.12f", 0x200000, NULL, "acs1scg0.12l"}, {"acs1scg1.10f", 0x200000, NULL, "acs1scg1.10l"},
     {"acs1cg0.8d", 0x200000}, {"acs1cg1.10d", 0x200000}, {"acs1cg2.12d", 0x200000}, {"acs1cg3.13d", 0x200000},
     {"acs1cg4.14d", 0x200000}, {"acs1cg5.16d", 0x200000}, {"acs1cg6.18d", 0x200000}, {"acs1cg7.19d", 0x200000},
     {"acs1ccrl.3d", 0x200000}, {"acs1ccrh.1d", 0x80000},

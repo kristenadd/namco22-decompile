@@ -68,6 +68,7 @@ raverace|rr|Rave Racer|rave|raveracer|raveracer
 tokyowar|tw|Tokyo Wars|tokyo|tokyowars|tokyowars
 dirtdash|dd|Dirt Dash|dirt|dirtdash|dirtdash
 adillor|am|Armadillo Racing|am|armadilloracing|armadilloracing
+airco22|ac|Air Combat 22|ac|aircombat22|aircombat22
 timecris|tc|Time Crisis|tc|timecrisis|timecrisis
 acedriver|ad|Ace Driver|ace|acedriver|acedriver
 cybrcomm|cc|Cyber Commando|cc|cybercommando|cybercommando
@@ -77,6 +78,7 @@ cybsled|cs21|Cyber Sled|cs|cybersled|cybersled
 tc2|tc2|Time Crisis 2|tc2|timecrisis2|timecrisis2
 crszone|crszone|Crisis Zone|csz|crisiszone|crisiszone
 aking|aking|Angler King|ak|anglerking|anglerking
+motoxgo|motoxgo|Motocross Go!|mx|motocrossgo|motocrossgo
 "
 VERSION=$(git describe --tags --always 2>/dev/null || echo dev)
 OUT=$TOP/apple-release/macos
@@ -90,7 +92,7 @@ while IFS='|' read -r DIR TGT NAME KEY ICON BID; do
         echo "--- $NAME: skipped ($DIR/extracted/ is empty: install its ROMs first, see docs/ROM_SETUP.md)"; skipped+=("$NAME"); continue
     fi
     echo "--- $NAME"
-    case "$DIR" in tc2|crszone|aking)        # System 23: the H8 programs are translated from images made from the ROMs
+    case "$DIR" in tc2|crszone|aking|motoxgo)        # System 23: the H8 programs are translated from images made from the ROMs
         [ -f "$DIR/sub.bin" ] && [ -f "$DIR/io.bin" ] || ( cd "$DIR" && python3 tools/make_prog.py extracted >/dev/null ) ;;
     esac
     B=$TOP/build-mac/$short; PCFLAG=""; [ "$DIR" = . ] && PCFLAG="-DPROPCYCL_DEV_TOOLS=OFF"

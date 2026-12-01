@@ -63,6 +63,8 @@ on Linux, e.g. `cd raverace && ../build-mac/raverace/rr extracted --window 2`.
 | Game | macOS (Apple Silicon) |
 |---|---|
 | All 14: Prop Cycle, Rave Racer, Tokyo Wars, Dirt Dash, Armadillo Racing, Time Crisis, Ace Driver, Cyber Commando, Ridge Racer 2, Ridge Racer, Cyber Sled, Time Crisis 2, Crisis Zone, Angler King | build and run (attract mode checked in a window; Rave Racer and Ridge Racer also as installed .apps) |
+| Air Combat 22 | builds and runs (attract mode checked headless, `--frames 1500 --shots`) |
+| Motocross Go! | in the build tables (System 23, Time Crisis 2's host, as Angler King); not built yet: no ROM set here to translate its programs from |
 
 ## iOS and iPadOS
 
@@ -132,9 +134,9 @@ looks like a collection; the program's `--logo-colors` draws it on the logo's ow
 `steamgriddb.py icon <game> --refresh` fetches again. An empty `logo` takes the official logo that comes out largest in
 the icon.
 
-Linked, with a logo: Prop Cycle, Rave Racer, Dirt Dash, Time Crisis, Ace Driver, Ridge Racer 2, Ridge Racer, Cyber
-Sled, Time Crisis II and Crisis Zone. SteamGridDB has no entry for Tokyo Wars, Armadillo Racing, Cyber Commando or
-Angler King. Those four, a build with no key or no network, and a game whose logo cannot be fetched get the Linux icon
+Linked, with a logo: Prop Cycle, Rave Racer, Dirt Dash, Air Combat 22, Time Crisis, Ace Driver, Ridge Racer 2, Ridge
+Racer, Cyber Sled, Time Crisis II and Crisis Zone. SteamGridDB has no entry for Tokyo Wars, Armadillo Racing, Cyber
+Commando, Angler King or Motocross Go!. Those five, a build with no key or no network, and a game whose logo cannot be fetched get the Linux icon
 (`packaging/linux/pkg/*.png`, 256 px) instead; the build never fails over an icon. To link a game that has no id:
 
 ```bash
