@@ -258,6 +258,12 @@ and only adds to its target.
 * **120 Hz.** `Info.plist` sets `CADisableMinimumFrameDurationOnPhone`: without it an iPhone app is held to 60 Hz while
   SDL reports a ProMotion screen's 120, and the engine's Auto picture rate showed 120 pictures a second into a 60 Hz
   composite (about 30 reached the screen, unevenly).
+  **Auto is one picture per game frame on iOS** (`engine/eng_vsync.h` and `tc2/src/eng/eng_vsync.h`, `ENG_VSYNC_AUTO_IS_60`).
+  Auto's desktop form on a 120 Hz screen -- 120 pictures a second, the extra ones placed between frames by a timer -- all but
+  stopped every game on an iPhone 18 Pro Max (2026-12-01, 30 s of each attract): 1.5 to 77 of 120 pictures a second reached
+  the screen for the System 22 / 21 games and Prop Cycle, 230-270 of 600 frames missing their refresh for the heaviest, and the
+  System 23 games stalled before their attract. With one picture a frame all 17 run at 59.9 pictures a second, 0-9 of 600
+  frames late. A fixed rate chosen in Display > Frame rate still uses the timer.
 * **Start-up** (`ios_main.m`). The app's Documents folder is the game's folder; the ROM import screen; the audio session,
   landscape, the home indicator; then the game's own `main()` (renamed `namco_game_main` by `ios_prefix.h`) with the
   arguments the desktop launcher passes.
