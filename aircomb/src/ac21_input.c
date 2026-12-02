@@ -38,6 +38,7 @@ static const uint8_t btn_bit[2] = { 0x20, 0x08 };
 
 static void cfg_save(const char *k, const char *v) { eng_cfg_set(k, v); }
 static int test_on, test_prev;
+static int pitch_inv, roll_inv;                         /* Invert pitch / Invert roll (pitch_invert / roll_invert in the cfg): keys, pad, joystick */
 static int axis[3] = { 0x80, 0x80, 0x80 };              /* an1 stick X, an2 stick Y, an3 throttle */
 static const int lo[3] = { 0x40, 0x08, 0x40 }, hi[3] = { 0xC0, 0xF8, 0xC0 };
 
@@ -46,6 +47,8 @@ void s21_input_init(void)
     SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK);
     ts_init(ac_ctl, AC_NCTL, cfg_save);
     ts_load_from(eng_cfg_get);
+    pitch_inv = eng_cfg_int("pitch_invert", 0) != 0;
+    roll_inv = eng_cfg_int("roll_invert", 0) != 0;
 }
 void s21_input_event(const SDL_Event *e) { ts_event(e); }
 
@@ -77,6 +80,7 @@ void s21_input_update(void)
     for (int i = 0; i < 3; i++) {
         bool dig; double a = ts_lever(lev[i][0], lev[i][1], &dig);   /* -1 (up / left) .. +1 (down / right) */
                                                                      /* the throttle: up = faster = the LOW end */
+        if ((i == 0 && roll_inv) || (i == 1 && pitch_inv)) a = -a;   /* Invert roll / pitch: every source of that axis */
         ramp(i, dig && a < 0, dig && a > 0);
         int v = axis[i];
         if (!dig && a != 0) {                                        /* an axis out of its deadzone sets the channel */
@@ -110,7 +114,7 @@ void s21_input_neutral(void)
 }
 
 /* the Controls page: every control (twin_stick.c), the axis deadzone, the Test switch, a reset */
-enum { P_DEADZONE = AC_NCTL, P_TEST, P_RESET, P_N };
+enum { P_PITCH = AC_NCTL, P_ROLL, P_DEADZONE, P_TEST, P_RESET, P_N };
 static int nrows(void) { return P_N; }
 static bool has_value(int r) { return r != P_RESET; }
 static bool capture_cb(const SDL_Event *e, void *u) { (void)u; return ts_capture_event(e); }
@@ -118,6 +122,8 @@ static void text(int r, char *l, size_t ln, char *v, size_t vn)
 {
     if (r < AC_NCTL) { snprintf(l, ln, "%s", ts_label(r)); ts_value_text(r, v, vn); return; }
     switch (r) {
+    case P_PITCH: snprintf(l, ln, "Invert pitch"); snprintf(v, vn, "%s", pitch_inv ? "ON (stick back dives)" : "OFF (stick forward dives)"); break;
+    case P_ROLL: snprintf(l, ln, "Invert roll"); snprintf(v, vn, "%s", roll_inv ? "ON" : "OFF"); break;
     case P_DEADZONE: snprintf(l, ln, "Stick deadzone"); snprintf(v, vn, "%d%%", ts_deadzone()); break;
     case P_TEST: snprintf(l, ln, "Test switch"); snprintf(v, vn, "%s (F2)", test_on ? "ON" : "OFF"); break;
     default: snprintf(l, ln, "Reset all controls"); snprintf(v, vn, "Enter: every row above back to its defaults"); break;
@@ -131,6 +137,8 @@ static void change(int r, int dir)
         return;
     }
     switch (r) {
+    case P_PITCH: pitch_inv = !pitch_inv; eng_cfg_set_int("pitch_invert", pitch_inv); break;
+    case P_ROLL: roll_inv = !roll_inv; eng_cfg_set_int("roll_invert", roll_inv); break;
     case P_DEADZONE: { int v = ts_deadzone() + (dir ? dir : 1) * 5; if (!dir && v > 50) v = 0; ts_set_deadzone(v); break; }   /* Enter cycles */
     case P_TEST: test_on = !test_on; fprintf(stderr, "[INPUT] test switch %s\n", test_on ? "ON" : "OFF"); break;
     default: if (dir == 0) for (int c = 0; c < AC_NCTL; c++) ts_change(c, +1); break;

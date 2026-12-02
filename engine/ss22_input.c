@@ -406,7 +406,8 @@ static bool raw_button_held(int a)
 /* ---- Controls menu ------------------------------------------------------- */
 static bool centred(int i) { return game->pedal_rest[i] != 0; }      /* a flight channel (ss22_input_game.pedal_rest) */
 static bool pitch_invert;                                       /* flight: pitch reversed (pitch_invert in the cfg) */
-static int nflight(void) { return centred(0) ? 1 : 0; }          /* the Invert pitch row */
+static bool roll_invert;                                        /* flight: roll reversed (roll_invert in the cfg): the wheel channel mirrored */
+static int nflight(void) { return centred(0) ? 2 : 0; }          /* the Invert pitch and Invert roll rows */
 static int action_axis(int a)
 {
     switch (game->actions[a].axis) {
@@ -574,6 +575,7 @@ static void pg_text(int r, char *l, size_t ln, char *v, size_t vn)
     if (r == 3 && game->light_gun) { snprintf(l, ln, "Pad aim deadzone"); snprintf(v, vn, "%d%%", aim_dz); return; }
     r -= ngun();
     if (r == 0 && nflight()) { snprintf(l, ln, "Invert pitch"); snprintf(v, vn, "%s", pitch_invert ? "ON" : "OFF"); return; }
+    if (r == 1 && nflight()) { snprintf(l, ln, "Invert roll"); snprintf(v, vn, "%s", roll_invert ? "ON" : "OFF"); return; }
     r -= nflight();
     if (r == 0) { snprintf(l, ln, "Reset to defaults (keys, buttons, axes)"); return; }
     if (r == 1) { snprintf(l, ln, centred(0) ? "Stick response" : "Stick steering"); snprintf(v, vn, "%s", steer_levels[steer_level].name); return; }
@@ -700,6 +702,7 @@ static void pg_change(int r, int dir)
     }
     r -= ngun();
     if (r == 0 && nflight()) { pitch_invert = !pitch_invert; eng_cfg_set_int("pitch_invert", pitch_invert); return; }
+    if (r == 1 && nflight()) { roll_invert = !roll_invert; eng_cfg_set_int("roll_invert", roll_invert); return; }
     r -= nflight();
     if (r == 0) {
         for (int a = 0; a < game->n; a++) if (bound[a] != game->actions[a].def) binding_set(a, game->actions[a].def);
@@ -750,7 +753,7 @@ void ss22_input_init(const ss22_input_game *g)
 {
     game = g;
     pedal[0] = g->pedal_rest[0]; pedal[1] = g->pedal_rest[1];
-    if (centred(0)) pitch_invert = eng_cfg_int("pitch_invert", 0) != 0;
+    if (centred(0)) { pitch_invert = eng_cfg_int("pitch_invert", 0) != 0; roll_invert = eng_cfg_int("roll_invert", 0) != 0; }
     if (g->trackball) {
         tb_sens = eng_cfg_int("tb_sens", 100);
         if (tb_sens < 25) tb_sens = 25;
@@ -1330,13 +1333,18 @@ void ss22_input_update(void)
     swallow &= p; p &= (uint16_t)~swallow;
     if (game->test_bit && test_latch) p |= game->test_bit;
     if (game->service_bit && service_frames > 0) { p |= game->service_bit; service_frames--; }
-    { static int lg = -1; static uint16_t lp = 0xFFFF; static unsigned lw = ~0u, l0 = ~0u, l1 = ~0u;   /* SS22_INLOG=1: every change */
+    unsigned wout = wheel;
+    if (centred(0) && roll_invert) {                     /* Invert roll: keys, pad and a raw stick alike, mirrored about the centre */
+        const int w = game->wheel_min + game->wheel_max - (int)wheel;
+        wout = (unsigned)(w < game->wheel_min ? game->wheel_min : w > game->wheel_max ? game->wheel_max : w);
+    }
+    { static int lg = -1; static uint16_t lp = 0xFFFF; static unsigned lw = ~0u, l0 = ~0u, l1 = ~0u;   /* SS22_INLOG=1: every change (as sent) */
       if (lg < 0) lg = getenv("SS22_INLOG") != NULL;
-      if (lg && (p != lp || wheel != lw || pedal[0] != l0 || pedal[1] != l1)) {
-          fprintf(stderr, "[INPUT] buttons %04X wheel %03X pedal %03X %03X\n", p, wheel, pedal[0], pedal[1]);
-          lp = p; lw = wheel; l0 = pedal[0]; l1 = pedal[1];
+      if (lg && (p != lp || wout != lw || pedal[0] != l0 || pedal[1] != l1)) {
+          fprintf(stderr, "[INPUT] buttons %04X wheel %03X pedal %03X %03X\n", p, wout, pedal[0], pedal[1]);
+          lp = p; lw = wout; l0 = pedal[0]; l1 = pedal[1];
       } }
-    game->send(p, wheel, pedal[0], pedal[1]);
+    game->send(p, wout, pedal[0], pedal[1]);
 }
 
 void ss22_input_neutral(void)

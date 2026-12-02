@@ -89,6 +89,8 @@ int ui_controls_save(void) {
         fprintf(f, "%s=%d\n", act_names[i], (int)ui_binding[i]);
     fprintf(f, "volume=%d\n", (int)(audio_hle_volume() * 100.0f + 0.5f));
     fprintf(f, "freeplay=%d\n", W16(0x3FF4) ? 1 : 0);
+    { extern int g_input_invert_lean, g_input_invert_steer;
+      fprintf(f, "lean_invert=%d\nsteer_invert=%d\n", g_input_invert_lean, g_input_invert_steer); }
     fprintf(f, "widescreen=%d\n", widescreen ? 1 : 0);
     fprintf(f, "wide_hud=%d\n", wide_hud_edges ? 1 : 0);
     fprintf(f, "aspect=%d\n", cur_aspect);
@@ -105,6 +107,9 @@ static void load_setting(char *line, char *eq) {
     eq--;                                   /* the lines below read eq + 1 */
     if (!strcmp(line, "volume")) { audio_hle_set_volume(atoi(eq + 1) / 100.0f); return; }
     if (!strcmp(line, "freeplay")) { g_freeplay_cfg = atoi(eq + 1) ? 1 : 0; return; }
+    { extern int g_input_invert_lean, g_input_invert_steer;
+      if (!strcmp(line, "lean_invert")) { g_input_invert_lean = atoi(eq + 1) != 0; return; }
+      if (!strcmp(line, "steer_invert")) { g_input_invert_steer = atoi(eq + 1) != 0; return; } }
     if (!strcmp(line, "widescreen")) { widescreen = atoi(eq + 1) ? 1 : 0; display_cfg = 1; return; }
     if (!strcmp(line, "wide_hud")) { extern int g_wide_hud_center; wide_hud_edges = atoi(eq + 1) ? 1 : 0; g_wide_hud_center = !wide_hud_edges; display_cfg = 1; return; }
     if (!strcmp(line, "aspect")) { int a = atoi(eq + 1); if (a >= 0 && a < naspect()) cur_aspect = a;
@@ -690,6 +695,10 @@ void ui_draw(SDL_Window *win, bool *quit) {
                   W16_SET(0x3FF4, fp ? 1 : 0);
                   g_freeplay_cfg = fp ? 1 : 0;
               } }
+            { extern int g_input_invert_lean, g_input_invert_steer;   /* the handlebar reversed (src/input.c); Save keeps them */
+              nk_bool il = g_input_invert_lean != 0, is = g_input_invert_steer != 0;
+              if (nk_checkbox_label(ctx, "Invert up / down", &il)) g_input_invert_lean = il ? 1 : 0;
+              if (nk_checkbox_label(ctx, "Invert left / right", &is)) g_input_invert_steer = is ? 1 : 0; }
             nk_layout_row_dynamic(ctx, 20, 2);
             for (int i = 0; i < ACT_COUNT; i++) {
                 nk_label(ctx, act_names[i], NK_TEXT_LEFT);

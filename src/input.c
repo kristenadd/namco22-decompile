@@ -531,6 +531,10 @@ void input_pausecam_update(void)
     if (g_pausecam_dist >  60000.0f) g_pausecam_dist =  60000.0f;
 }
 
+/* Controls > Invert up / down, Invert left / right (lean_invert / steer_invert in propcycl_controls.cfg, src/ui_menu.c): the
+ * handlebar's two axes reversed for every source -- keys, a pad, a raw joystick (whose own joy_* "invert" still applies first) */
+int g_input_invert_lean, g_input_invert_steer;
+
 void input_poll(void) {
     /* Serial I/O for an external pedal runs even with the menu open, so the
      * port never backs up and a Peloton keeps being polled. */
@@ -552,15 +556,19 @@ void input_poll(void) {
     { int rx = raw_axis(&joy_steer), ry = raw_axis(&joy_lean);
       if (abs(rx) > abs(ax)) ax = rx;
       if (abs(ry) > abs(ay)) ay = ry; }
+    if (g_input_invert_steer) ax = -ax;
+    if (g_input_invert_lean) ay = -ay;
+    const SDL_Scancode k_left = ui_binding[g_input_invert_steer ? ACT_RIGHT : ACT_LEFT], k_right = ui_binding[g_input_invert_steer ? ACT_LEFT : ACT_RIGHT];
+    const SDL_Scancode k_up = ui_binding[g_input_invert_lean ? ACT_DOWN : ACT_UP], k_down = ui_binding[g_input_invert_lean ? ACT_UP : ACT_DOWN];
     /* Each axis on its own: a stick axis outside its deadzone sets that axis
      * absolutely (like the real potentiometer); otherwise the keys drive it
      * and it springs back. Both axes used to share one test, so releasing
      * lean while still steering left lean frozen at its last reading (~24%). */
     int span = (ADC_MAX - ADC_MIN) / 2;
     if (ax) analog_x = (int16_t)(ADC_CENTER - (ax * span) / 32767);
-    else    axis_update(&analog_x, keys[ui_binding[ACT_RIGHT]], keys[ui_binding[ACT_LEFT]]);
+    else    axis_update(&analog_x, keys[k_right], keys[k_left]);
     if (ay) analog_y = (int16_t)(ADC_CENTER + (ay * span) / 32767);
-    else    axis_update(&analog_y, keys[ui_binding[ACT_UP]],    keys[ui_binding[ACT_DOWN]]);
+    else    axis_update(&analog_y, keys[k_up],    keys[k_down]);
     if (analog_x < ADC_MIN) analog_x = ADC_MIN;
     if (analog_x > ADC_MAX) analog_x = ADC_MAX;
     if (analog_y < ADC_MIN) analog_y = ADC_MIN;

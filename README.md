@@ -313,6 +313,9 @@ ROM import on the device: [docs/APPLE.md](docs/APPLE.md).
 | `P` | Pause. While paused, the arrow keys turn the camera around the rider and `+` / `-` zoom |
 | `F12` | Take a picture |
 
+To fly the other way round, **Controls > Invert up / down** (and **Invert left / right**) reverse the handlebar for the keys, a pad
+and a joystick alike.
+
 **Rave Racer.** A street race against the clock.
 
 | Key | What it does |
@@ -431,7 +434,7 @@ Force feedback). See [motoxgo/README.md](motoxgo/README.md).
 
 **Air Combat 22.** `5` coin (a game costs two), the arrow keys fly (Up = nose down), `A` / `Z` throttle, `Space` gun, `X` missile,
 `1` / `Enter` start and view change, `F2` test mode, `Esc` menu. Pad: the left stick flies, A gun, B missile, the right stick or RT / LT
-throttle.
+throttle. **Controls > Invert pitch** (Up = nose up) and **Invert roll** reverse the stick for the keys, a pad and a joystick alike.
 
 **Cyber Sled.** A tank battle with two levers. `5` coin, `1` / Enter start, the arrow keys drive (both levers: Up / Down
 forward / back, Left / Right turn on the spot, Shift + Left / Right strafe), `E` / `D` / `S` / `F` and `I` / `K` / `J` / `L` move the
@@ -446,7 +449,8 @@ settings and high scores in `cybsled/cs21.nv`.
 keys fly the stick (Up pushes it forward: nose down; Left / Right roll), `A` / `Z` throttle up (faster) / down, Left Ctrl or Space
 the trigger (guns), Left Alt or `X` a missile, `F2` the test switch (its menu: up / down on the stick, trigger enters, missile goes
 back), `Esc` menu. On a pad: the left stick flies, the right stick (or RT / LT) is the throttle, A trigger, B missile. Everything can
-be changed in the menu (**Controls**). Settings live in `aircomb/ac21_controls.cfg`, the operator settings and high scores in
+be changed in the menu (**Controls**); **Invert pitch** (Up = nose up) and **Invert roll** there reverse the stick for the keys, a pad
+and a joystick alike. Settings live in `aircomb/ac21_controls.cfg`, the operator settings and high scores in
 `aircomb/ac21.nv`.
 
 #### Two sticks (Cyber Sled and Cyber Commando)

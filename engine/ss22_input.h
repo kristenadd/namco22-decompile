@@ -64,7 +64,7 @@ typedef struct {
     unsigned pedal_rest[2];
     /* a centred channel (pedal_rest != 0) runs pedal_min..pedal_max around the rest: channel 0 is a flight yoke's PITCH (pad: left stick
      * up / down), channel 1 its THROTTLE (right stick, RT / LT). pedal_stick_up: which end pushing the pad stick up goes to, +1 = max,
-     * -1 or 0 = min (MAME's analog-stick convention). The Controls page gets an Invert pitch row. */
+     * -1 or 0 = min (MAME's analog-stick convention). The Controls page gets Invert pitch and Invert roll rows. */
     unsigned pedal_min[2];
     int pedal_stick_up[2];
 } ss22_input_game;
