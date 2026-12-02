@@ -109,7 +109,7 @@ acedriver|ad|Ace Driver|acedriver|acedrive.zip namcoc74.zip||extracted --window|
 cybrcomm|cc|Cyber Commando|cybercommando|cybrcomm.zip namcoc74.zip||extracted --window|twinstick-cc
 ridgera2|r2|Ridge Racer 2|ridgeracer2|ridgera2.zip namcoc74.zip||extracted --window|rr
 ridgerac|rc|Ridge Racer|ridgeracer|ridgerac.zip namcoc74.zip||extracted --window|rr
-victlap|vl|Ace Driver Victory Lap|victorylap|victlap.zip namcoc74.zip||extracted --window|rr
+victlap|vl|Victory Lap|victorylap|victlap.zip namcoc74.zip||extracted --window|rr
 cybsled|cs21|Cyber Sled|cybersled|cybsled.zip namcoc67.zip namcoc68.zip||extracted --window|twinstick
 aircomb|ac21|Air Combat|aircombat|aircomb.zip namcoc67.zip namcoc68.zip||extracted --window|aircombat
 tc2|tc2|Time Crisis 2|timecrisis2|timecrs2.zip|namco_tssio.zip|--window|gun-esc

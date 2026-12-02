@@ -61,7 +61,9 @@ if [ -n "${1:-}" ]; then
 fi
 
 # --- the games ---------------------------------------------------------------------------------------------
-# folder | CMake target | app name | launcher key | icon (packaging/linux/pkg/<icon>.png) | bundle id suffix
+# folder | CMake target | app name | launcher key | icon (packaging/linux/pkg/<icon>.png) | bundle id suffix | menu bar name
+# (the last is optional: the name in the menu bar, CFBundleName, when it differs from the app's file name -- a colon cannot be
+# in a file name)
 TABLE="
 .|propcycl|Prop Cycle|prop|propcycle|propcycle
 raverace|rr|Rave Racer|rave|raveracer|raveracer
@@ -74,7 +76,7 @@ acedriver|ad|Ace Driver|ace|acedriver|acedriver
 cybrcomm|cc|Cyber Commando|cc|cybercommando|cybercommando
 ridgera2|r2|Ridge Racer 2|r2|ridgeracer2|ridgeracer2
 ridgerac|rc|Ridge Racer|rr1|ridgeracer|ridgeracer
-victlap|vl|Ace Driver Victory Lap|vl|victorylap|victorylap
+victlap|vl|Ace Driver Victory Lap|vl|victorylap|victorylap|Ace Driver: Victory Lap
 cybsled|cs21|Cyber Sled|cs|cybersled|cybersled
 aircomb|ac21|Air Combat|ac21|aircombat|aircombat
 tc2|tc2|Time Crisis 2|tc2|timecrisis2|timecrisis2
@@ -86,7 +88,8 @@ VERSION=$(git describe --tags --always 2>/dev/null || echo dev)
 OUT=$TOP/apple-release/macos
 mkdir -p "$OUT"
 built=(); skipped=()
-while IFS='|' read -r DIR TGT NAME KEY ICON BID; do
+while IFS='|' read -r DIR TGT NAME KEY ICON BID MENU; do
+    MENU=${MENU:-$NAME}
     [ -n "$DIR" ] || continue
     short=$DIR; [ "$DIR" = . ] && short=propcycle
     if [ -n "$GAMES" ] && [[ " $GAMES " != *" $short "* ]]; then continue; fi
@@ -138,7 +141,7 @@ RUN
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleName</key><string>$NAME</string>
+  <key>CFBundleName</key><string>$MENU</string>
   <key>CFBundleDisplayName</key><string>$NAME</string>
   <key>CFBundleIdentifier</key><string>io.github.namco2x.$BID</string>
   <key>CFBundleExecutable</key><string>$EXE</string>
