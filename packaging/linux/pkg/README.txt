@@ -24,6 +24,8 @@ YOUR home folder at exactly these paths:
                 ~/.local/share/namco-2x-systems/ridgera2/roms/namcoc74.zip
   Ridge Racer:   ~/.local/share/namco-2x-systems/ridgerac/roms/ridgerac.zip
                  ~/.local/share/namco-2x-systems/ridgerac/roms/namcoc74.zip
+  Ace Driver: Victory Lap: ~/.local/share/namco-2x-systems/victlap/roms/victlap.zip
+                 ~/.local/share/namco-2x-systems/victlap/roms/namcoc74.zip
   Cyber Sled:   ~/.local/share/namco-2x-systems/cybsled/roms/cybsled.zip
                 ~/.local/share/namco-2x-systems/cybsled/roms/namcoc67.zip
                 ~/.local/share/namco-2x-systems/cybsled/roms/namcoc68.zip
@@ -92,6 +94,9 @@ Time Crisis: the MOUSE is the gun: move it to aim, left button = shoot, right bu
              too. `timecrisis 2` = window scale 2.
 Ace Driver:  5 coin (a game costs two), X gas, Z brake, arrow keys steer, A/S shift, V view, F2 test switch,
              Esc menu (Debug: developer screens left in the game), F12 picture.   `acedriver 2` = window scale 2.
+Ace Driver: Victory Lap: Ace Driver's keys -- 5 coin (a game costs two), X gas (it also confirms in the menus), Z brake,
+             arrow keys steer, A/S shift (they also move the test menu's cursor), V view, F2 test switch, Esc menu,
+             F12 picture.   `victorylap 2` = window scale 2.
 Cyber Commando: Cyber Sled's layout -- 5 coin (a game costs two), arrow keys drive (Shift + Left/Right strafe), E/D/S/F +
              I/K/J/L the two sticks, Z gun, X missile, C view, F2 test switch, Esc menu, F12 picture.
              Pad: the two sticks are the cabinet's two sticks, A gun, B missile, Y view. Esc -> Controls binds every direction of

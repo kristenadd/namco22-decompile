@@ -19,6 +19,8 @@
 #   ./launch.sh cc           Cyber Commando (add a number for the window size: cc 3)
 #   ./launch.sh r2           Ridge Racer 2 (add a number for the window size: r2 3)
 #   ./launch.sh rr1          Ridge Racer (add a number for the window size: rr1 3)
+#   ./launch.sh vl           Ace Driver: Victory Lap (add a number for the window size: vl 3)
+#   ./launch.sh vl           Ace Driver: Victory Lap (add a number for the window size: vl 3)
 #   ./launch.sh cs           Cyber Sled (add a number for the window size: cs 2)
 #   ./launch.sh ac21         Air Combat (System 21; add a number for the window size: ac21 2)
 #
@@ -40,6 +42,8 @@
 #                   F2 test switch, F8 a white border for light guns, Esc menu.
 # Ace Driver keys:  5 coin (a game costs two), X gas, Z brake, arrow keys steer, A/S shift,
 #                   V view, F2 test switch, Esc menu (Debug: developer screens), F12 picture.
+# Victory Lap keys: as Ace Driver (a game costs two): 5 coin, X gas, Z brake, arrow keys steer, A/S shift (also
+#                   moves the test menu's cursor), V view, F2 test switch, Esc menu, F12 picture.
 # Cyber Commando keys: 5 coin (a game costs two), arrow keys drive (Shift + Left/Right strafe), E/D/S/F + I/K/J/L the two
 #                   sticks, Z gun, X missile, C view, F2 test switch, Esc menu, F12 picture. (Cyber Sled's layout.)
 # Ridge Racer keys:  as Ridge Racer 2 (one coin a credit): 5 coin, X or Up gas (also confirms), Z or Down brake, Left/Right steer,
@@ -214,6 +218,17 @@ case "$game" in
         fi
         exec ./build/rc extracted "$@"
         ;;
+    vl|victlap|victorylap)
+        if [ ! -f victlap/build/CMakeCache.txt ]; then
+            echo "Ace Driver: Victory Lap is not built yet. Run:  victlap/build.sh /path/to/victlap.zip /path/to/namcoc74.zip"; exit 1
+        fi
+        rebuild victlap vl
+        cd victlap
+        if play_args "$@"; then
+            exec ./build/vl extracted --window $SCALE ${PARGS[@]+"${PARGS[@]}"}
+        fi
+        exec ./build/vl extracted "$@"
+        ;;
     cs|cybsled|cybersled)
         if [ ! -f cybsled/build/CMakeCache.txt ]; then
             echo "Cyber Sled is not built yet. Run:  cybsled/build.sh /path/to/cybsled.zip /path/to/namcoc67.zip /path/to/namcoc68.zip"; exit 1
@@ -245,6 +260,6 @@ case "$game" in
         exec ./build/ac21 extracted "$@"
         ;;
     *)
-        sed -n '2,43p' "$0" | sed 's/^# \?//'
+        sed -n '2,44p' "$0" | sed 's/^# \?//'
         ;;
 esac

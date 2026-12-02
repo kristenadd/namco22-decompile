@@ -8,6 +8,7 @@ makes that C from a program image, for the shared runtime's `rr_*` ABI (`engine/
 | `SeedEntries.java` | Ghidra pre-script: the reset PC, the exception/interrupt vectors, and a seeds file (`F addr` a function entry, `D addr` an instruction to disassemble) |
 | `ExportPcode.java` | Ghidra post-script: every function and every instruction with its **raw p-code**, one line each |
 | `lift.py` | that export -> `gen/<base>_lifted.c` + `.h`: one C function per Ghidra function, one statement per p-code op |
+| `romimage.py` | the program image at its run addresses: the ROM, plus each block listed in `<game>/tools/lift/copies.txt` (`RUN_ADDR ROM_OFFSET LENGTH`) that the program copies out of its ROM and runs elsewhere. Victory Lap runs ROM 0x50000.. from work RAM at 0x10010000; `lift_game.sh` maps it there in Ghidra too |
 
 ```bash
 analyzeHeadless <proj dir> <name> -overwrite -import prog.bin -processor 68000:BE:32:MC68020 -loader BinaryLoader \
@@ -25,7 +26,8 @@ lift.py). Ridge Racer (`ridgerac/tools/lift.sh`) was the first game lifted with 
 or a resumed call lands on the right one), then each instruction as `A_<addr>: RR_INS(addr);` and its p-code as
 `P_<addr>_<n>:` statements. A 68K call is a C call plus a shadow-stack entry; `rts` finds its call site there and unwinds
 the C frames (`rr_return`), and an `rts` that matches no call is a jump. Calls and backward branches poll the scheduler.
-`rr_jump` dispatches any address through the sorted instruction table; an address no function owns traps with
+`rr_jump` dispatches any address through the sorted instruction table; an odd address takes the 68K's address error (vector 3,
+`rr_address_error`: the games point it at their reset entry); any other address no function owns traps with
 `jump to an address that is no known instruction`, which means: add it to the seeds and lift again. Code Ghidra
 disassembled but put in no function (reached only through a computed jump) becomes a function of its own (`code_<addr>`).
 

@@ -74,6 +74,7 @@ acedriver|ad|Ace Driver|ace|acedriver|acedriver
 cybrcomm|cc|Cyber Commando|cc|cybercommando|cybercommando
 ridgera2|r2|Ridge Racer 2|r2|ridgeracer2|ridgeracer2
 ridgerac|rc|Ridge Racer|rr1|ridgeracer|ridgeracer
+victlap|vl|Ace Driver Victory Lap|vl|victorylap|victorylap
 cybsled|cs21|Cyber Sled|cs|cybersled|cybersled
 aircomb|ac21|Air Combat|ac21|aircombat|aircombat
 tc2|tc2|Time Crisis 2|tc2|timecrisis2|timecrisis2

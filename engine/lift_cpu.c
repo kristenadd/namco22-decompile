@@ -209,6 +209,27 @@ void rr_irq_enter(int lvl)
     set_sr(sr);
 }
 
+/* A jump to an odd address: the 68020 takes an ADDRESS ERROR, vector 3 (VBR + 0x0C), instead of fetching there. It stacks a
+ * format $A short bus-fault frame (16 words: SR, the faulting PC, format/vector 0xA00C, the rest internal state, left 0
+ * here) and runs the handler in supervisor mode with tracing off. The games point the vector at their reset entry, so the
+ * handler restarts the program (Ace Driver: Victory Lap: leaving TEST MODE -> OTHERS -> MPU/DSP BOARD TEST jumps through a
+ * menu cursor the test's text printer overwrote, 0x30EBC -> 0x40000017; the board reboots, "WAITING SUB CPU READY", and
+ * MAME does the same). The program never comes back here: the abandoned C frames stay below it, as with a self-restart. */
+void rr_address_error(uint32_t t, uint32_t at)
+{
+    { extern int rd_quiet; if (rd_quiet) { rd_budget_out(); return; } }   /* a fuzz probe's mutated state (src/rd), not the game */
+    uint32_t sr = get_sr(), vec = (uint32_t)RG4(RR_REG_VBR) + 3 * 4, handler = rr_read(vec, 4);
+    if (handler & 1) { rr_trap(at, t, "address error, and the vector-3 handler is odd too"); return; }
+    fprintf(stderr, "[RR] f%u: jump to odd address 0x%08X at 0x%06X: the 68K takes vector 3 (address error) -> 0x%06X\n",
+            rr_frame, t, at, handler);
+    set_sr((sr & ~0x8000u) | 0x2000u);                 /* S on, T off; the interrupt mask stays */
+    uint32_t sp = (uint32_t)RG4(RR_REG_SP) - 32;
+    for (int k = 0; k < 32; k += 4) rr_write(sp + k, 4, 0);
+    rr_write(sp, 2, sr); rr_write(sp + 2, 4, at); rr_write(sp + 6, 2, 0xA00C);
+    RS4(RR_REG_SP, sp);
+    rr_jump(handler, at);
+}
+
 void rr_deliver_irqs(int (*level_fn)(void))
 {
     if (rr_in_irq > 4) return;

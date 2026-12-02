@@ -198,6 +198,21 @@ It checks all 25 chip files by name, size and CRC and copies them into `ridgerac
 `rr2_prguub.6d` .. `rr2_prgllb.4d`, interleaved into `ridgerac_main.bin`. Only the parent set (World, RR2 Ver.B) is supported: the
 other revisions in MAME's zip (`ridgeraca`, `ridgeracb`, `ridgeracc`, `ridgeracj`) are different programs.
 
+## Ace Driver: Victory Lap
+
+Victory Lap needs two MAME sets: `victlap.zip` (Ace Driver: Victory Lap, World ADV2 Ver.B) and `namcoc74.zip` (`c74.bin`, the sound
+CPU's BIOS). It is Ace Driver's board and uses Ace Driver's unpacker:
+
+```bash
+victlap/build.sh /path/to/victlap.zip /path/to/namcoc74.zip
+# (it runs: python3 acedriver/tools/setup_roms.py --game victlap <zips>)
+```
+
+It checks all 32 chip files by name, size and CRC and copies them into `victlap/extracted/`; the 68020 program is the four chips
+`adv2_prguub.6d` .. `adv2_prgllb.4d`, interleaved into `victlap_main.bin`. Only the parent set (World, ADV2 Ver.B) is supported: the
+other revisions in MAME's zip (`victlapa`, `victlapj`) are different programs. The chips' checksums are in
+[roms/romsets.json](roms/romsets.json) (from the unpacker's table).
+
 ## Cyber Sled
 
 Cyber Sled (Namco System 21) needs three MAME sets: `cybsled.zip` (Cyber Sled, World CY2), `namcoc67.zip` (`c67.bin`, the internal

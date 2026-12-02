@@ -53,7 +53,7 @@
 
   (Each user has their own folder. Starting a game once creates it
    and opens it for you. Zips already in ~/Downloads are found
-   automatically.)  Then start "Prop Cycle", "Rave Racer", "Tokyo Wars", "Dirt Dash", "Armadillo Racing", "Air Combat 22", "Time Crisis", "Ace Driver", "Cyber Commando", "Ridge Racer 2", "Cyber Sled", "Time Crisis 2", "Crisis Zone", "Angler King" or "Motocross Go!"
-  from the applications menu, or run:  propcycle / raveracer / tokyowars / dirtdash / armadilloracing / aircombat22 / timecrisis / acedriver / cybercommando / ridgeracer2 / cybersled / timecrisis2 / crisiszone / anglerking / motocrossgo
+   automatically.)  Then start "Prop Cycle", "Rave Racer", "Tokyo Wars", "Dirt Dash", "Armadillo Racing", "Air Combat 22", "Time Crisis", "Ace Driver", "Cyber Commando", "Ridge Racer 2", "Ace Driver: Victory Lap", "Cyber Sled", "Time Crisis 2", "Crisis Zone", "Angler King" or "Motocross Go!"
+  from the applications menu, or run:  propcycle / raveracer / tokyowars / dirtdash / armadilloracing / aircombat22 / timecrisis / acedriver / cybercommando / ridgeracer2 / victorylap / cybersled / timecrisis2 / crisiszone / anglerking / motocrossgo
  ==================================================================
 

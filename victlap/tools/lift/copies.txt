@@ -1,0 +1,4 @@
+# Blocks the 68020 program copies out of its ROM and runs at another address (tools/lift/romimage.py): RUN_ADDR ROM_OFFSET LENGTH.
+# The reset code at 0x5FA copies ROM 0x50000.. to work RAM 0x10010000, (long at 0x50000 = 0x7DEC) / 4 + 1 longs, and the game
+# calls into it there (0x9778: bsr 0x10014942).
+10010000 50000 7DF0

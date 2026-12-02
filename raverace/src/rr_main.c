@@ -317,6 +317,20 @@ void rr_tick(void)
               unsigned a, v; int s, n = 0; if (sscanf(q, ":%x:%d:%x%n", &a, &s, &v, &n) != 3 || !n) break;
               pa[np] = a; ps[np] = s; pv[np] = v; np++; e = q + n; if (*e == ',') e++; else break; } }
       for (int i = 0; i < np; i++) if (frame >= pf[i] && frame <= pt[i]) rr_write(pa[i], ps[i], pv[i]); }
+    { static int ni = -1; static uint32_t f0[16], f1[16], mk[16], per[16], len[16];   /* RR_TEST_INPUTS=from[-to]:mask[@period/len],...: INPUTS
+      * bits held pressed (active low) in [from, to] -- every `period` frames for `len` frames when given; mask bit 0x10000 = the gas
+      * pedal down. Headless runs of a game whose Test switch is an INPUTS bit (Ace Driver: Victory Lap, 0x0400) walk its menus with it. */
+      if (ni < 0) { ni = 0; const char *e = getenv("RR_TEST_INPUTS");
+          while (e && *e && ni < 16) { char *q; f0[ni] = (uint32_t)strtoul(e, &q, 0); f1[ni] = *q == '-' ? (uint32_t)strtoul(q + 1, &q, 0) : 0xFFFFFFFFu;
+              if (*q != ':') break;
+              mk[ni] = (uint32_t)strtoul(q + 1, &q, 16); per[ni] = 0; len[ni] = 0;
+              if (*q == '@') { per[ni] = (uint32_t)strtoul(q + 1, &q, 0); if (*q == '/') len[ni] = (uint32_t)strtoul(q + 1, &q, 0); }
+              ni++; e = q; if (*e == ',') e++; else break; } }
+      for (int i = 0; i < ni; i++) {
+          const bool in = frame >= f0[i] && frame <= f1[i] && (!per[i] || (frame - f0[i]) % per[i] < len[i]);
+          if (in) g_hw.inputs &= (uint16_t)~mk[i]; else if (frame == f1[i] + 1 || (per[i] && frame >= f0[i] && frame <= f1[i] + 1)) g_hw.inputs |= (uint16_t)mk[i];
+          if (mk[i] & 0x10000) { if (in) g_hw.gas = (uint16_t)g_rr_game->gas_max; else if (frame >= f0[i] && frame <= f1[i] + 1) g_hw.gas = 0; }
+      } }
     for (int i = 0; i < n_steer; i++) if (frame >= (uint32_t)test_steer[i].at) g_hw.steer = (uint16_t)test_steer[i].value;
     for (int i = 0; i < n_adc; i++) if (frame >= (uint32_t)test_adc[i].at) g_hw.adc[test_adc[i].idx & 3] = (uint8_t)test_adc[i].value;
     { static long pf = -2; if (pf == -2) { const char *e = getenv("RR_TEST_PLAY"); pf = e ? atol(e) : -1; }   /* RR_TEST_PLAY=F (twin-stick games, headless

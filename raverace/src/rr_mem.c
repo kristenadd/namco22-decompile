@@ -47,7 +47,11 @@ static void complain(const char *what, vaddr_t a, int size)
     uint32_t page = a & ~0xFFFu;
     for (int i = 0; i < nseen; i++) if (seen[i] == page) return;
     if (nseen < 256) seen[nseen++] = page;
+#ifdef RR_TRACE
+    { extern uint32_t rr_trace_pc; fprintf(stderr, "[RRMEM] %s %d-byte access at 0x%08X (instruction %06X)\n", what, size, a, rr_trace_pc); }
+#else
     fprintf(stderr, "[RRMEM] %s %d-byte access at 0x%08X\n", what, size, a);
+#endif
 }
 
 /* Polygon RAM: 32-bit words, 24 bits connected, stored sign-extended the way

@@ -14,6 +14,9 @@ loaded from a table or computed at run time is not found here and still needs co
 translated instruction is the ROM's own bytes, decoded exactly.
 """
 
+import os
+import sys
+
 
 def _word_store(pc, mx, source, decode):
     """(slot, indexed, value) if the instruction at pc stores a 16-bit constant in memory, else None"""
@@ -54,8 +57,17 @@ def indirect_seeds(ins, source, decode, exits=None, log=None):
             if mn in ('JMP', 'JSR') and ea in ('AI', 'AXI'):
                 sites.append((pc, mx, int.from_bytes(b[1:3], 'little'), ea == 'AXI', mn))
     out = set()
+    log = log or (lambda m: print('[snd_indirect] ' + m, file=sys.stderr)) if os.environ.get('SND_INDIRECT_LOG') else log
     for pc, mx, slot, indexed, mn in sites:
-        targets = sorted(stores.get((slot, indexed), ()))
+        targets = set(stores.get((slot, indexed), ()))
+        # JMP ($base,X): a table of hooks may be filled entry by entry with plain stores -- Ace Driver: Victory Lap's start-up
+        # code (data ROM 0x200012..: LDM #$BBF4,$0156 ...) feeds the BIOS's JMP ($005A,X) at 0x00D8EF: "no translation for this
+        # address at 00BBF4". Every plain store to a word slot base+2k (k < 128) is a candidate. SND_NO_HOOKTABLE=1: without, for A/B
+        if indexed and not os.environ.get('SND_NO_HOOKTABLE'):
+            for (s, ix), vs in stores.items():
+                if not ix and slot < s < slot + 0x100 and not (s - slot) & 1:
+                    targets |= vs
+        targets = sorted(targets)
         for v in targets:
             t = (pc & 0xFF0000) | v
             if source(t, 6)[0] is None: continue

@@ -110,7 +110,7 @@ def victlap():
         files[name] = {"name": name, "size": size, "crc32": f"{crc:08x}"}   # rr1gam.* appear once each
     files["c74.bin"] = {"name": "c74.bin", "size": 0x4000, "crc32": "a3dce360", "mame_zip": "namcoc74"}
     return {"name": "victlap", "title": "Ace Driver: Victory Lap", "version": "World, ADV2 Ver.B",
-            "extracted_dir": "acedriver/extracted_victlap", "files": sorted(files.values(), key=lambda e: e["name"])}
+            "extracted_dir": "victlap/extracted", "files": sorted(files.values(), key=lambda e: e["name"])}
 
 
 def script_set(name):

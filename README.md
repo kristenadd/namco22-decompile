@@ -20,6 +20,7 @@ where a MAME set has since renamed one (see [docs/ROM_CHECKSUMS.md](docs/ROM_CHE
 | **Ace Driver** | 1994 | Playable; force feedback, developer screens | no | `acedrive.zip` + `namcoc74.zip` | yes | yes |
 | **Cyber Commando** | 1994 | Playable; Japanese version | no | `cybrcomm.zip` + `namcoc74.zip` | yes | yes |
 | **Ridge Racer 2** | 1994 | Playable; widescreen, developer screens | no | `ridgera2.zip` + `namcoc74.zip` | yes | yes |
+| **Ace Driver: Victory Lap** | 1996 | Playable (new; checked on macOS) | no | `victlap.zip` + `namcoc74.zip` | not tested yet | not tested yet |
 | **Ridge Racer** | 1993 | Playable (new; attract, every level, test menu checked on macOS) | no | `ridgerac.zip` + `namcoc74.zip` | not tested yet | not tested yet |
 
 ### System 21
@@ -106,10 +107,10 @@ Each release on the [Releases page](https://github.com/spacestate1/namco22-decom
 | Package | For | How to install |
 |---|---|---|
 | `namco-2x-systems_VERSION_amd64.deb` | Ubuntu 22.04 or newer, Linux Mint 21 or newer, LMDE 6, Debian 12 or newer | `sudo apt install ./namco-2x-systems_*_amd64.deb` |
-| `PropCycle-x86_64.AppImage`, `RaveRacer-...`, `TokyoWars-...`, `DirtDash-...`, `ArmadilloRacing-...`, `AirCombat22-...`, `TimeCrisis-...`, `AceDriver-...`, `CyberCommando-...`, `RidgeRacer2-...`, `CyberSled-...`, `TimeCrisis2-...`, `CrisisZone-...`, `AnglerKing-...`, `MotocrossGo-...` | **The Steam Deck**, and any 64-bit Linux without installing anything | `chmod +x` the file and run it (on a Deck: Desktop Mode, right-click it > Add to Steam) |
+| `PropCycle-x86_64.AppImage`, `RaveRacer-...`, `TokyoWars-...`, `DirtDash-...`, `ArmadilloRacing-...`, `AirCombat22-...`, `TimeCrisis-...`, `AceDriver-...`, `CyberCommando-...`, `RidgeRacer2-...`, `VictoryLap-...`, `CyberSled-...`, `TimeCrisis2-...`, `CrisisZone-...`, `AnglerKing-...`, `MotocrossGo-...` | **The Steam Deck**, and any 64-bit Linux without installing anything | `chmod +x` the file and run it (on a Deck: Desktop Mode, right-click it > Add to Steam) |
 | `windows-release-VERSION.zip` | Windows 10 or 11, 64-bit | Unzip it anywhere, put the game zips in its `roms` folder, double-click the game's `.exe` |
 
-On Linux, start a game from the applications menu (or type `propcycle`, `raveracer`, `tokyowars`, `dirtdash`, `armadilloracing`, `aircombat22`, `timecrisis`, `acedriver`, `cybercommando`, `ridgeracer2`, `cybersled`, `timecrisis2`, `crisiszone`, `anglerking` or `motocrossgo`). The first time, it makes the folder
+On Linux, start a game from the applications menu (or type `propcycle`, `raveracer`, `tokyowars`, `dirtdash`, `armadilloracing`, `aircombat22`, `timecrisis`, `acedriver`, `cybercommando`, `ridgeracer2`, `victorylap`, `cybersled`, `timecrisis2`, `crisiszone`, `anglerking` or `motocrossgo`). The first time, it makes the folder
 `~/.local/share/namco-2x-systems/<game>/roms`, tells you which zip is missing and copies any it finds in `~/Downloads`. To uninstall: `sudo apt remove namco-2x-systems`
 your game files, settings and scores stay in `~/.local/share/namco-2x-systems/`.
 **Upgrading from 0.6 or older:** the package was called `namco22`; the new one replaces it, and the games keep using your old
@@ -172,6 +173,10 @@ and checked, piece by piece, against the arcade machine running in
   p-code to C, with the corrections Ghidra needs on the 68020), and the code to lift was found from MAME traces of the game being played
   and from the lifted game itself. Its DSP and sound translations come from the same MAME traces. Not done yet: widescreen HUD,
   force feedback, the developer screens and link play that Ridge Racer 2 has.
+- **Ace Driver: Victory Lap** (World, ADV2 Ver.B): Ace Driver's board with Rave Racer's 16 MB of textures, one table
+  (`victlap/src/vl_game.c`). Its program (`victlap/gen/rr_lifted.c`) was lifted with [tools/lift](tools/lift/README.md) as Ridge Racer's
+  was, from MAME traces of the game being played (`victlap/tools/mame`) and from the lifted game itself (`victlap/tools/discover.sh`);
+  its DSP and sound translations come from the same traces. Not done yet: widescreen HUD placement, link play.
 - **Ridge Racer 2**: the Rave Racer board again, one table (`ridgera2/src/r2_game.c`); its program (`ridgera2/gen/rr_lifted.c`, lifted
   again with [tools/lift](tools/lift/README.md), which fixed 16 `cmp2` instructions that read their bounds two bytes early) was
   checked instruction by instruction against MAME over the first 300 attract frames, and its DSP and sound translations against the
@@ -246,6 +251,7 @@ acedriver/build.sh ~/Downloads/acedrive.zip ~/Downloads/namcoc74.zip       # Ace
 cybrcomm/build.sh ~/Downloads/cybrcomm.zip ~/Downloads/namcoc74.zip        # Cyber Commando
 ridgera2/build.sh ~/Downloads/ridgera2.zip ~/Downloads/namcoc74.zip        # Ridge Racer 2
 ridgerac/build.sh ~/Downloads/ridgerac.zip ~/Downloads/namcoc74.zip        # Ridge Racer
+victlap/build.sh ~/Downloads/victlap.zip ~/Downloads/namcoc74.zip          # Ace Driver: Victory Lap
 cybsled/build.sh ~/Downloads/cybsled.zip ~/Downloads/namcoc67.zip ~/Downloads/namcoc68.zip   # Cyber Sled
 aircomb/build.sh ~/Downloads/aircomb.zip ~/Downloads/namcoc67.zip ~/Downloads/namcoc68.zip   # Air Combat
 tc2/build.sh ~/Downloads/timecrs2.zip                                                    # Time Crisis 2 (then tc2/launch.sh)
@@ -288,7 +294,7 @@ This makes a `windows-release` folder. Copy it to the Windows computer.
 Put the game files in its `roms` folder: `propcycl.zip` for Prop Cycle,
 `raverace.zip` and `namcoc74.zip` for Rave Racer, `tokyowar.zip` for Tokyo
 Wars, `dirtdash.zip` for Dirt Dash, `adillor.zip` for Armadillo Racing, `airco22b.zip` for Air Combat 22, `timecris.zip` for Time Crisis, `acedrive.zip` and `namcoc74.zip` for Ace Driver, `cybrcomm.zip` and `namcoc74.zip` for Cyber Commando, `ridgera2.zip` and `namcoc74.zip` for Ridge Racer 2, `cybsled.zip`, `namcoc67.zip` and `namcoc68.zip` for Cyber Sled, `timecrs2.zip` for Time Crisis II, `crszone.zip` for Crisis Zone, `aking.zip` for Angler King, `motoxgo.zip` for Motocross Go!.
-Then double-click **PropCycle.exe**, **RaveRacer.exe**, **TokyoWars.exe**, **DirtDash.exe**, **ArmadilloRacing.exe**, **AirCombat22.exe**, **TimeCrisis.exe**, **AceDriver.exe**, **CyberCommando.exe**, **RidgeRacer2.exe**, **CyberSled.exe**, **TimeCrisis2.exe**, **CrisisZone.exe**, **AnglerKing.exe** or **MotocrossGo.exe**.
+Then double-click **PropCycle.exe**, **RaveRacer.exe**, **TokyoWars.exe**, **DirtDash.exe**, **ArmadilloRacing.exe**, **AirCombat22.exe**, **TimeCrisis.exe**, **AceDriver.exe**, **CyberCommando.exe**, **RidgeRacer2.exe**, **VictoryLap.exe**, **CyberSled.exe**, **TimeCrisis2.exe**, **CrisisZone.exe**, **AnglerKing.exe** or **MotocrossGo.exe**.
 
 Building on Windows itself, and what in the code is there for Windows only:
 [docs/WINDOWS.md](docs/WINDOWS.md).
@@ -421,6 +427,12 @@ pad: left stick steer, A gas, B brake, the shoulders shift, Back coin, Start or 
 **Ridge Racer.** As Ridge Racer 2: `5` coin (a game costs two), `X` / Up gas -- it also confirms in the menus -- `Z` / Down brake,
 Left / Right steer (the select screens pick by where the wheel is), `A` / `S` shift down / up, `F2` test mode, `Esc` menu, `F12`
 screenshot; the same pad layout. Settings live in `ridgerac/rc_controls.cfg`, the operator settings and records in `ridgerac/rc_eeprom.nv`.
+
+**Ace Driver: Victory Lap.** Ace Driver's keys: `5` coin (a game costs two), `X` gas -- it also confirms in the menus -- `Z` brake, the
+arrow keys steer (the select screens -- transmission, class, course -- pick by where the wheel is), `A` / `S` shift down / up (they
+also move the test menu's cursor; with the manual transmission the car stays in neutral until you shift up), `V` view, `F2` test mode,
+`Esc` menu, `F12` screenshot; the same pad layout. Settings live in `victlap/vl_controls.cfg`, the operator settings and records in
+`victlap/vl_eeprom.nv`.
 
 **Angler King.** A fishing game. `5` coin, the mouse (or the arrow keys, or either pad stick) aims the rod, left button / `Space` /
 `Enter` casts and selects -- it also starts a game -- and holding `R` / Left Shift (pad: B or the right trigger) reels the line in.
@@ -574,7 +586,7 @@ e.g. `TimeCrisis2.exe --set widescreen=1 --fullscreen`.
 - **"c71.bin is missing"**: that message is from an older version. The DSP's BIOS is built in now, so
   `c71.bin` and `namcoc71.zip` are not needed; update to a current build.
 - **Black or white screen**: update your graphics driver.
-- **Slow, or the picture stutters.** Open the game's log (`raveracer.log`, `tokyowar.log`, `dirtdash.log`, `adillor.log`, `timecris.log`, `acedriver.log`, `cybrcomm.log`, `ridgeracer2.log`, `tc2.log` (on Windows also Crisis Zone's and Angler King's), `crszone.log`, `aking.log`,
+- **Slow, or the picture stutters.** Open the game's log (`raveracer.log`, `tokyowar.log`, `dirtdash.log`, `adillor.log`, `timecris.log`, `acedriver.log`, `cybrcomm.log`, `ridgeracer2.log`, `victorylap.log`, `tc2.log` (on Windows also Crisis Zone's and Angler King's), `crszone.log`, `aking.log`,
   `propcycl.log` beside the `.exe` on Windows; the terminal window on Linux) and look at these lines:
   - `[HOST] OpenGL: ...` (Prop Cycle: `OpenGL: ...`) names the graphics chip the game is using. It should be
     your graphics card, for example *NVIDIA GeForce RTX 3050 Ti*. If a laptop with **two** graphics chips shows the

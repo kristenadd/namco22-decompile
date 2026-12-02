@@ -14,9 +14,17 @@ the lowest address any entry points to (the code after the table). Prints "D add
 instruction in the export; tools/lift/SeedEntries.java takes them.
 """
 import re
+import os
 import sys
 
-pcode, rom = sys.argv[1], open(sys.argv[2], "rb").read()
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import romimage
+pcode, rom = sys.argv[1], romimage.load(sys.argv[2])   # + any block the program runs from RAM (tools/lift/copies.txt)
+def code_at(a):
+    return 0x400 <= a < len(rom) and (not isinstance(rom, romimage.Image) or rom.contains(a))
+def table_end(t):           # a table is read no further than the end of the region it starts in
+    r = rom.region(t) if isinstance(rom, romimage.Image) else None
+    return r[1] if r else len(rom)
 ins = {}                      # addr -> (len, text)
 calls = []
 for l in open(pcode):
@@ -43,11 +51,11 @@ for a in order:
     if not ld:
         continue
     esz = 2 if ld[-1].group(1) == "w" else 4                 # move.w: 16-bit offsets; move.l: 32-bit
-    limit, e, tabs = end, t, []
+    limit, e, tabs = table_end(t), t, []
     while e + esz <= limit and e - t < esz * 512:
         off = int.from_bytes(rom[e:e + esz], "big", signed=True)
         tg = t + off
-        if tg & 1 or not 0x400 <= tg < end:
+        if tg & 1 or not code_at(tg):
             break
         if tg > t:
             limit = min(limit, tg)
@@ -69,10 +77,10 @@ for a in order:
                 if re.fullmatch(r"(jmp|jsr) \(%s\)" % reg, ins[order[j]][1])), None)
     if not use:
         continue
-    limit, e, tabs = end, t, []
+    limit, e, tabs = table_end(t), t, []
     while e + 4 <= limit and e - t < 4 * 256:
         tg = int.from_bytes(rom[e:e + 4], "big")
-        if tg & 1 or not 0x400 <= tg < end:
+        if tg & 1 or not code_at(tg):
             break
         if tg > t:
             limit = min(limit, tg)

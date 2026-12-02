@@ -310,13 +310,20 @@ def fix_memory_indirect(i, ops, rom):
         for k, (op, o, a) in enumerate(ops):
             if op == "INT_ADD" and idx in a and o[0] == "unique":
                 s_, p = o, [x for x in a if x != idx][0]
+                cur, chain = s_, False
                 for m in range(k + 1, len(ops)):
                     op2, o2, a2 = ops[m]
-                    if op2 == "LOAD" and a2[1] == s_ and o2[2] == 4:
+                    if op2 == "LOAD" and a2[1] == cur and o2[2] == 4:
                         n = new_unique(4)
-                        ops[k] = ("LOAD", n, [a2[0], p])
-                        ops[m] = ("INT_ADD", o2, [n, idx])
+                        if not chain:
+                            ops[k] = ("LOAD", n, [a2[0], p])
+                            ops[m] = ("INT_ADD", o2, [n, idx])
+                        else:               # ([bd,An],Xn): Ghidra adds the index to An BEFORE the base displacement
+                            ops[k] = ("COPY", s_, [p])                     # s = An (no index), then + bd as before
+                            ops[m:m + 1] = [("LOAD", n, [a2[0], cur]), ("INT_ADD", o2, [n, idx])]
                         return ops, "memory-indirect: the ROM's post-indexed mode; Ghidra's p-code had it the other way round"
+                    if op2 == "INT_ADD" and cur in a2 and o2[0] == "unique" and idx not in a2:
+                        cur, chain = o2, True                              # + bd: the pointer's address is the end of the chain
     return ops, None
 
 def fix_cmp2(i, ops):
@@ -714,6 +721,7 @@ void rr_jump(uint32_t t, uint32_t at)
     else if (t > rr_ia_[mid]) lo = mid + 1;
     else { rr_fnp_[rr_if_[mid]](t); return; }
   }
+  if (t & 1) { rr_address_error(t, at); return; }   /* the 68K cannot fetch there: vector 3 */
   rr_trap(at, t, "jump to an address that is no known instruction");
 }
 /* an indirect CALL (jsr (An) / jsr through a table): the same dispatch as
@@ -750,7 +758,9 @@ def main():
     ap.add_argument("--entry", action="append", default=[], help="an address the game calls by name (L_<addr>), function entry or not")
     args = ap.parse_args()
     funcs, ins, userops = load(args.pcode)
-    rom = open(args.rom, "rb").read() if args.rom else None
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import romimage
+    rom = romimage.load(args.rom) if args.rom else None      # + any block the program runs from RAM (tools/lift/copies.txt)
     lf = Lifter(funcs, ins, userops, rom)
     lf.write(args.outdir, args.base, args.split, [int(x, 16) for x in args.entry])
     n = sum(len(f["addrs"]) for f in lf.funcs)

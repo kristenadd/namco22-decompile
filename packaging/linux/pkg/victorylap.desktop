@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Ace Driver: Victory Lap
+Comment=Namco's 1996 arcade racing game Ace Driver: Victory Lap (decompiled engine)
+Exec=victorylap
+Icon=victorylap
+Terminal=false
+Categories=Game;ArcadeGame;

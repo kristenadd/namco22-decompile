@@ -2730,7 +2730,7 @@
    "name": "victlap",
    "title": "Ace Driver: Victory Lap",
    "version": "World, ADV2 Ver.B",
-   "extracted_dir": "acedriver/extracted_victlap",
+   "extracted_dir": "victlap/extracted",
    "files": [
     {
      "name": "adv1ccrh.5c",

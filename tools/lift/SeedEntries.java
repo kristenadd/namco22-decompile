@@ -16,11 +16,24 @@ public class SeedEntries extends GhidraScript {
     public void run() throws Exception {
         List<Long> seeds = new ArrayList<>(), dis = new ArrayList<>(), jt = new ArrayList<>(), jtf = new ArrayList<>();
         long romEnd = currentProgram.getMaxAddress().getOffset();
+        String[] args = getScriptArgs();
+        /* a second argument: the game's copies.txt (romimage.py) -- each block the program copies out of its ROM and runs at
+           another address, mapped there too, so its code is disassembled and lifted at the addresses it runs at */
+        if (args.length > 1 && Files.exists(Paths.get(args[1])))
+            for (String l : Files.readAllLines(Paths.get(args[1]))) {
+                String[] p = l.replaceAll("#.*", "").trim().split("\\s+");
+                if (p.length != 3) continue;
+                long run = Long.parseLong(p[0], 16), off = Long.parseLong(p[1], 16);
+                int n = Integer.parseInt(p[2], 16);
+                byte[] b = getBytes(toAddr(off), n);
+                ghidra.program.model.mem.MemoryBlock mb = createMemoryBlock(String.format("copy_%X", run), toAddr(run), b, false);
+                mb.setExecute(true);
+                println(String.format("copy: ROM %X..%X mapped at %X", off, off + n - 1, run));
+            }
         for (int v = 1; v < 64; v++) {                       /* vector 1 = reset PC; 2.. = exceptions, autovectors, traps */
             long a = getInt(toAddr(v * 4)) & 0xFFFFFFFFL;
             if (a >= 0x400 && a < romEnd && (a & 1) == 0) seeds.add(a);
         }
-        String[] args = getScriptArgs();
         if (args.length > 0 && Files.exists(Paths.get(args[0])))
             for (String l : Files.readAllLines(Paths.get(args[0]))) {
                 l = l.replaceAll("#.*", "").trim();
