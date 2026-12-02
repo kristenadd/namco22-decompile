@@ -520,11 +520,19 @@ static int boot_ff_frame(void)                                   /* 1 = this fra
     }
     if (boot_ff <= 0) return 0;
     SDL_Event e; bool stop = false;
+    static unsigned seen;                                        /* frames fast-forwarded so far */
     while (SDL_PollEvent(&e)) {
-        if (e.type == SDL_QUIT || e.type == SDL_KEYDOWN || e.type == SDL_CONTROLLERBUTTONDOWN || e.type == SDL_MOUSEBUTTONDOWN ||
-            e.type == SDL_FINGERDOWN || e.type == SDL_JOYBUTTONDOWN) { stop = true; SDL_PushEvent(&e); break; }   /* the normal pass takes it */
+        const bool press = e.type == SDL_KEYDOWN || e.type == SDL_CONTROLLERBUTTONDOWN || e.type == SDL_MOUSEBUTTONDOWN ||
+                           e.type == SDL_FINGERDOWN || e.type == SDL_JOYBUTTONDOWN;
+        /* the first half second's presses are the platform's, not the player's: on an iPhone the touch-controls pad reports its buttons
+         * as it attaches, which ended the fast-forward on its first frame */
+        if (e.type == SDL_QUIT || (press && seen >= 30)) {
+            fprintf(stderr, "[HOST] start-up fast-forward ended by input (event 0x%X) at frame %u\n", (unsigned)e.type, seen);
+            stop = true; SDL_PushEvent(&e); break;               /* the normal pass takes it */
+        }
         ss22_input_event(&e);                                    /* pads hot-plugged */
     }
+    seen++;
     if (stop || --boot_ff == 0) { boot_ff_end(); return 0; }    /* this frame is shown and paced as usual */
     static unsigned n;
     if (++n % 12 == 0) {                                         /* the test screens flicker past: one picture in 12 */
