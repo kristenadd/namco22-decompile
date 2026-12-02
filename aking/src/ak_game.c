@@ -80,6 +80,7 @@ static int rom_io(const char *dir, uint8_t *dst, size_t n)
 
 const tc2_game_t tc2_game = {
     .title = "Angler King", .tag = "aking", .window_title = "Angler King", .mame_set = "aking", .subtitles = "aking_subtitles.txt", .uv_edge = 1, .cz_fog = 1,
+    .boot_ff_frames = 960,                        /* POST and loading to frame ~1000, the NOTICE at 1080 (MAME) */
     .super23 = 1, .io_asca3 = 1,                                /* the C361 acknowledge at 0x0100005C (MAME 0.289 namcoss23_state); the I/O board an FCA-1 = ASCA-3 */
     .zip_help = "MAME's aking.zip (Angler King, Japan, AG1 Ver. A), plus namco_fca10.zip if your MAME set has one (current sets keep the I/O board ROM asc3_io-c.ic14 there),",
     .zips = zips, .nzips = (int)(sizeof zips / sizeof zips[0]), .chips = chips, .nchips = (int)(sizeof chips / sizeof chips[0]),

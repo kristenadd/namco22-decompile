@@ -496,9 +496,49 @@ static int pass(int new_frame)
  * online session: the partner's cabinet keeps running, so ours must too (a held game sends nothing; measured on zonesync 2026-10-25, sessions
  * where a player sat in the menu ran 10-40 fps for BOTH, and the partner then ran on alone after the 1 s stall timeout and lost the link) --
  * the menu is drawn over the running game, the controls neutral */
+/* THE START-UP FAST-FORWARD: from power-on the board spends tc2_game.boot_ff_frames on its power-on test and on copying its data out of
+ * ROM (Time Crisis II: ~16 s, Crisis Zone ~25 s) -- the real cabinet's wait. They run here as fast as the machine goes (an M3 Max: ~5x the
+ * board), one picture in 12 so the test screens still flicker past, no sound and no pacing; then the game's first screen comes at the
+ * board's own speed. Any key, button, click or touch ends it at once (the event then goes on to the game or the menu). fast_boot = 0 in the
+ * cfg, or TC2_FASTBOOT=0, turns it off. */
+static long boot_ff = -1;                                        /* frames left; -1 = not decided yet */
+static void boot_ff_end(void)
+{
+    boot_ff = 0;
+    { void tc2_audio_ff(int); tc2_audio_ff(0); }
+    eng_vsync_resync(&vs); eng_pace_reset(&pace);
+    fprintf(stderr, "[HOST] start-up fast-forward over\n");
+}
+static int boot_ff_frame(void)                                   /* 1 = this frame was fast-forwarded */
+{
+    if (boot_ff < 0) {
+        const char *e = getenv("TC2_FASTBOOT");
+        int tc2_link_in_session(void);                           /* LINK PLAY: both cabinets boot in step with each other -- never */
+        const int on = (e ? atoi(e) != 0 : eng_cfg_int("fast_boot", 1) != 0) && !tc2_link_in_session();
+        boot_ff = on ? tc2_game.boot_ff_frames : 0;
+        if (boot_ff > 0) { void tc2_audio_ff(int); tc2_audio_ff(1); fprintf(stderr, "[HOST] start-up fast-forward: %ld frames\n", boot_ff); }
+    }
+    if (boot_ff <= 0) return 0;
+    SDL_Event e; bool stop = false;
+    while (SDL_PollEvent(&e)) {
+        if (e.type == SDL_QUIT || e.type == SDL_KEYDOWN || e.type == SDL_CONTROLLERBUTTONDOWN || e.type == SDL_MOUSEBUTTONDOWN ||
+            e.type == SDL_FINGERDOWN || e.type == SDL_JOYBUTTONDOWN) { stop = true; SDL_PushEvent(&e); break; }   /* the normal pass takes it */
+        ss22_input_event(&e);                                    /* pads hot-plugged */
+    }
+    if (stop || --boot_ff == 0) { boot_ff_end(); return 0; }    /* this frame is shown and paced as usual */
+    static unsigned n;
+    if (++n % 12 == 0) {                                         /* the test screens flicker past: one picture in 12 */
+        prepare_frame(NULL);
+        draw_picture();
+        SDL_GL_SwapWindow(win);
+    }
+    return 1;
+}
+
 void tc2_window_frame(void)
 {
     if (!win) return;
+    if (boot_ff_frame()) return;
     int ok = pass(1);
     int tc2_link_in_session(void);
     if (tc2_link_in_session()) paused = 0;

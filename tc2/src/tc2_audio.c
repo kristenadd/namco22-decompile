@@ -45,8 +45,12 @@ void tc2_audio_open(void)
 }
 void tc2_audio_volume(int percent) { volume = percent; }
 
+/* the start-up fast-forward (src/tc2_window.c): the board's sound while it runs unpaced is dropped, not queued */
+static int ff_drop;
+void tc2_audio_ff(int on) { ff_drop = on; }
 void tc2_audio_push(const int16_t *s4, int n)
 {
+    if (ff_drop) return;
     static int tried;
     if (!tried) { tried = 1; speech_from_table();
         extern int g_c352_gain_music, g_c352_gain_fx; extern unsigned g_c352_music_mask;           /* headless tests: the Audio page's gains without a window */

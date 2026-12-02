@@ -37,6 +37,11 @@ does not emulate. **Two guns on one PC**: Online > "Second player on this comput
 side) that joins by itself; Controls > "Gun device" gives each copy its own gun, read directly from the device (Linux evdev, Windows
 Raw Input) instead of the system pointer that merges them.
 
+**A quick start**: the arcade board spends its first ~16 seconds on its power-on test and on loading its data out of ROM. The window
+runs that part as fast as your computer goes (a few seconds), with the test screens flickering past and no sound, then the game comes
+at its own speed. Any key, button, click or touch ends it at once. To watch the whole start-up as the cabinet shows it, put
+`fast_boot = 0` in `tc2.cfg` (or start with `TC2_FASTBOOT=0`). Crisis Zone, Angler King and Motocross Go! do the same.
+
 ## Beyond MAME
 
 Things this version does that MAME does not: the C404 chip's gamma table is applied (MAME does not use it), a GPU renderer at any

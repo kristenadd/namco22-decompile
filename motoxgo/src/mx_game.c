@@ -62,6 +62,7 @@ void mx_amc_run_trap(struct f2mc_cpu *c) { void tc2_amc_trap(struct f2mc_cpu *);
 
 const tc2_game_t tc2_game = {
     .title = "Motocross Go!", .tag = "motoxgo", .window_title = "Motocross Go!", .mame_set = "motoxgo",
+    .boot_ff_frames = 540,                        /* the DATA ROM READ CHECK to frame ~550, the title at 600 (this port: MAME cannot run it) */
     .io_asca3 = 1,                                /* the JVS board an ASCA-3 (MAME namco_asca_3a_device = namco_asca_3_device + its ROM) */
     .zip_help = "MAME's motoxgo.zip (Motocross Go!, World, MG3 Ver. A)",
     .zips = zips, .nzips = (int)(sizeof zips / sizeof zips[0]), .chips = chips, .nchips = (int)(sizeof chips / sizeof chips[0]),

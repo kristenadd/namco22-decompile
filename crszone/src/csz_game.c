@@ -51,6 +51,7 @@ static int rom_io(const char *dir, uint8_t *dst, size_t n)
 
 const tc2_game_t tc2_game = {
     .title = "Crisis Zone", .tag = "crszone", .window_title = "Crisis Zone", .mame_set = "crszone", .io_analog_out = 1, .recoil_hold = 1,
+    .boot_ff_frames = 1440,                       /* POST and loading to frame ~1500, GASHIN at 1560 (MAME) */
     .speech_bank_lo = 0xDB, .speech_bank_hi = 0xFF,   /* the call-outs (0xDB/0xDC/0xE1, centred) and the shouts (0xFD, panned): voices 30/31, and 17 doubling 0xFD */
     .zip_help = "MAME's crszone.zip (Crisis Zone, World CSZO4 Ver. B)",
     .zips = zips, .nzips = 2, .chips = chips, .nchips = (int)(sizeof chips / sizeof chips[0]),

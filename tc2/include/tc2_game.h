@@ -81,6 +81,10 @@ typedef struct {
                                                    * game; TC2_CTL_BIKE = Motocross Go!'s motorbike (steering + bank, throttle, brake, start, view, select) */
     uint16_t analog_init[8];                      /* the ASCA-3's analogue inputs at power-on where non-zero (MAME's constants: Motocross Go!'s channel 4
                                                    * "FREEZE/RELAY", 0x200 -- below it the game reports BANK ERR) */
+    /* THE START-UP FAST-FORWARD (src/tc2_window.c): the board's own power-on test and data loading take this many frames before the game's
+     * first screen (measured in MAME, Motocross Go! in this port); a window run from power-on plays them unpaced, a few pictures, no sound.
+     * Ended early by any key, button, click or touch; 0 = off for this game; the cfg's fast_boot = 0 or TC2_FASTBOOT=0 turns it off */
+    int boot_ff_frames;
     void (*amc_run)(struct f2mc_cpu *c);
     int (*amc_check)(const uint8_t *rom, uint32_t size);
 } tc2_game_t;
