@@ -777,8 +777,8 @@ void L_14B18_at(uint32_t pc);   /* code_014b18 */
 static inline void L_14B18(void) { L_14B18_at(0x14B18U); }
 void L_14B76_at(uint32_t pc);   /* code_014b76 */
 static inline void L_14B76(void) { L_14B76_at(0x14B76U); }
-void L_14BD4_at(uint32_t pc);   /* code_014bd4 */
-static inline void L_14BD4(void) { L_14BD4_at(0x14BD4U); }
+void L_14BD8_at(uint32_t pc);   /* code_014bd8 */
+static inline void L_14BD8(void) { L_14BD8_at(0x14BD8U); }
 void L_14C5A_at(uint32_t pc);   /* code_014c5a */
 static inline void L_14C5A(void) { L_14C5A_at(0x14C5AU); }
 void L_14CEC_at(uint32_t pc);   /* code_014cec */

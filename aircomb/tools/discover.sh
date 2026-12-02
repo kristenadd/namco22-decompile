@@ -21,6 +21,7 @@ for r in $(seq 1 "$ROUNDS"); do
            CS_FUZZ=1 run &
            CS_FUZZ=2 CS_FUZZ_TEST=1500:3000 run &
            CS_FUZZ=3 CS_FUZZ_TEST=600:4000 run &
+           for k in 11 12 13 14 15 16; do RUN_FRAMES=15000 CS_FUZZ=$k run & done   # long random walks: coined games, odd menus
            wait; } | sort -u)
     any=0
     for cpu in master slave; do

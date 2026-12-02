@@ -57,13 +57,14 @@ if a.game == 'cs':
     # handler begins (0x23 opcodes each). A static walk cannot see through the RAM pointer: these are its seeds.
     TABLES = [(0xD4F5, 4, 2), (0xDEFE, 4, 2)]
 elif a.game == 'ac21':
-    # Air Combat (System 21, aircomb/): the same board and map, ac1-snd0.8j. Its driver has the sequence interpreter only (`LDX
-    # #0xDECA ; ABX ; LDD 2,X ; STD <0x14` at 0xDE33), the same 4-byte entries with the handler at +2 (0x23 opcodes).
+    # Air Combat (System 21, aircomb/): the same board and map, ac1-snd0.8j. Its two bytecode interpreters: music (`LDX #0xD50F ;
+    # ABX ; LDD 1,X ; STD <0x13` at 0xD4A1: 3-byte entries, the handler at +1 -- missing it, the music stopped the 6809 at 0xD6A2)
+    # and sequences (`LDX #0xDECA ; ABX ; LDD 2,X ; STD <0x14` at 0xDE33: 4-byte entries, the handler at +2), 0x23 opcodes each.
     rom = open(os.path.join(a.roms, 'ac1-snd0.8j'), 'rb').read()
     FIXED_LO, FIXED_HI, FIXED_OFF = 0xC000, 0x10000, 0
     BANK_LO, BANK_HI, BANK_SIZE, NBANK = 0x0000, 0x4000, 0x4000, 8
     prefix = a.prefix or 'ac21_6809'
-    TABLES = [(0xDECA, 4, 2)]
+    TABLES = [(0xD50F, 3, 1), (0xDECA, 4, 2)]
 
 
 def src(pc, bank, n=6):

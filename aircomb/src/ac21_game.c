@@ -38,6 +38,7 @@ const s21_game_t s21_game = {
     .cuskey_pc = { 0x8062, 0x806A, 0x8071 }, .cuskey_val = { 0xFEB9, 0xFFFF, 0x0146 },   /* MAME NAMCOS21_AIRCOMBAT */
     .snd_swap = false, .snd_c140_gain = 0.50, .snd_ym_gain = 0.30,
     .widescreen = false, .online = false,
+    .fps_default = 60,                         /* Auto's 120 Hz re-show missed refreshes at this game's frame cost (engine/eng_display.h) */
 };
 
 /* Cyber Sled's developer test mode (src/board/s21_debug.c) is its own: here every hook says "not this one" */

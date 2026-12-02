@@ -40,6 +40,11 @@ extern bool g_eng_disp_light_gun;          /* the host: this game aims a light g
 /* Before the window exists: load cfg_path (engine/eng_cfg.c) into g_eng_disp. scale > 0 overrides the saved window size,
  * fullscreen forces fullscreen (desktop). */
 extern int g_eng_disp_native_default;   /* set before eng_disp_load: no saved resolution means Native (window size) */
+/* set before eng_disp_load: Display > Frame rate with nothing saved (0 = Auto, the default). A game whose frame takes several ms
+ * (Air Combat: 5 ms on an M3 Max, 8 on an iPhone 18 Pro Max) asks for 60: Auto on a 120 Hz display shows each picture twice, and the
+ * copy and second picture must fit in the other 8.3 ms -- they did not (100-230 of 600 frames missed a refresh, 15-44 pictures a
+ * second reached an iPhone's screen), while one picture a frame misses none. */
+extern int g_eng_disp_fps_default;
 void eng_disp_load(const char *cfg_path, int scale, bool fullscreen);
 /* After the window exists: the exclusive mode, a size too big for this display. */
 void eng_disp_attach(SDL_Window *win);

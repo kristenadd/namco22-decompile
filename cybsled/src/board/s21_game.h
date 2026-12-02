@@ -38,6 +38,7 @@ typedef struct {
     /* what the host offers */
     bool widescreen;                   /* Hor+ widescreen: the DSP window and 68000 cull hooks know this game's programs (Cyber Sled) */
     bool online;                       /* the C139 link to another cabinet and the Online page (src/link) */
+    int fps_default;                   /* Display > Frame rate with nothing saved: 0 = Auto (the display's rate), 60 = one picture a frame */
 } s21_game_t;
 
 extern const s21_game_t s21_game;      /* defined by the game's table */

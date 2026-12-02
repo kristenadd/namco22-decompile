@@ -13,6 +13,7 @@
 eng_display_t g_eng_disp = { 0, 0, 2, 640, 480, 1, 0, 100 };
 bool g_eng_disp_adjust;
 int g_eng_disp_native_default;   /* a game whose board is not 640x480 (Cyber Sled: 496x480) sets it: no saved resolution = native */
+int g_eng_disp_fps_default = ENG_VSYNC_DEFAULT;   /* Display > Frame rate with nothing saved: Auto, unless the game asks otherwise */
 static SDL_Window *win;
 static void (*volume_hook)(int);
 
@@ -159,7 +160,7 @@ void eng_disp_load(const char *cfg_path, int scale, bool fullscreen)
     d->gun_border = eng_cfg_int("gun_border", 0);
     if (d->gun_border < 0 || d->gun_border > 6) d->gun_border = 0;
     d->crosshair = eng_cfg_int("crosshair", 1) != 0;
-    d->fps = eng_vsync_rate_valid(eng_cfg_int("frame_rate", ENG_VSYNC_DEFAULT));
+    d->fps = eng_vsync_rate_valid(eng_cfg_int("frame_rate", g_eng_disp_fps_default));
     d->brightness = eng_cfg_int("brightness", 0);
     d->contrast = eng_cfg_int("contrast", 0);
     if (getenv("ENG_BRIGHTNESS")) d->brightness = atoi(getenv("ENG_BRIGHTNESS"));     /* tests: without touching the cfg */

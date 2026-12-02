@@ -1421,8 +1421,34 @@ void L_28AC0_at(uint32_t pc);   /* FUN_00028ac0 */
 static inline void L_28AC0(void) { L_28AC0_at(0x28AC0U); }
 void L_28B38_at(uint32_t pc);   /* thunk_FUN_00007f1c */
 static inline void L_28B38(void) { L_28B38_at(0x28B38U); }
+void L_28B3E_at(uint32_t pc);   /* code_028b3e */
+static inline void L_28B3E(void) { L_28B3E_at(0x28B3EU); }
+void L_28C5A_at(uint32_t pc);   /* FUN_00028c5a */
+static inline void L_28C5A(void) { L_28C5A_at(0x28C5AU); }
+void L_28C80_at(uint32_t pc);   /* code_028c80 */
+static inline void L_28C80(void) { L_28C80_at(0x28C80U); }
+void L_28D14_at(uint32_t pc);   /* FUN_00028d14 */
+static inline void L_28D14(void) { L_28D14_at(0x28D14U); }
+void L_28D70_at(uint32_t pc);   /* FUN_00028d70 */
+static inline void L_28D70(void) { L_28D70_at(0x28D70U); }
+void L_28DE4_at(uint32_t pc);   /* FUN_00028de4 */
+static inline void L_28DE4(void) { L_28DE4_at(0x28DE4U); }
+void L_28E74_at(uint32_t pc);   /* FUN_00028e74 */
+static inline void L_28E74(void) { L_28E74_at(0x28E74U); }
+void L_28EF8_at(uint32_t pc);   /* FUN_00028ef8 */
+static inline void L_28EF8(void) { L_28EF8_at(0x28EF8U); }
 void L_28F4A_at(uint32_t pc);   /* code_028f4a */
 static inline void L_28F4A(void) { L_28F4A_at(0x28F4AU); }
+void L_2927E_at(uint32_t pc);   /* code_02927e */
+static inline void L_2927E(void) { L_2927E_at(0x2927EU); }
+void L_292AE_at(uint32_t pc);   /* FUN_000292ae */
+static inline void L_292AE(void) { L_292AE_at(0x292AEU); }
+void L_292DC_at(uint32_t pc);   /* FUN_000292dc */
+static inline void L_292DC(void) { L_292DC_at(0x292DCU); }
+void L_292F2_at(uint32_t pc);   /* FUN_000292f2 */
+static inline void L_292F2(void) { L_292F2_at(0x292F2U); }
+void L_29364_at(uint32_t pc);   /* FUN_00029364 */
+static inline void L_29364(void) { L_29364_at(0x29364U); }
 void L_293CC_at(uint32_t pc);   /* code_0293cc */
 static inline void L_293CC(void) { L_293CC_at(0x293CCU); }
 void L_29488_at(uint32_t pc);   /* FUN_00029488 */

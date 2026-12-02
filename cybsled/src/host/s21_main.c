@@ -131,6 +131,7 @@ int main(int argc, char **argv)
     eng_args_strip(&argc, argv);    /* --set KEY=VALUE: a setting for this run (engine/eng_args.h, GitHub #85) */
 #ifdef S21_WITH_HOST
     g_eng_disp_native_default = 1;    /* the board is 496x480: draw at the window's size, so the picture is resized once (s21_glutil.c) */
+    { extern int g_eng_disp_fps_default; g_eng_disp_fps_default = s21_game.fps_default; }   /* the game's Frame rate default */
 #endif
 #ifdef S21_WITH_HOST
     eng_win_startup(s21_game.log_file);     /* Windows: the program's own folder, the log beside the .exe, real pixel sizes (a no-op elsewhere) */
