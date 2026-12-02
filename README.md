@@ -27,6 +27,7 @@ where a MAME set has since renamed one (see [docs/ROM_CHECKSUMS.md](docs/ROM_CHE
 | Game | Year | Status | Online play | Game files you need | Linux | Windows |
 |---|---|---|---|---|---|---|
 | **Cyber Sled** | 1993 | Playable; developer test mode, widescreen with the HUD at the edges | **yes**, 2 players ([how](#playing-online)) | `cybsled.zip` + `namcoc67.zip` + `namcoc68.zip` | yes | yes |
+| **Air Combat** | 1993 | Playable (new; attract, coin-up, level select, a mission in flight and the test menu checked on macOS); US version | no | `aircomb.zip` + `namcoc67.zip` + `namcoc68.zip` | not tested yet | not yet |
 
 ### System 23
 
@@ -182,6 +183,11 @@ and checked, piece by piece, against the arcade machine running in
   instruction by instruction against MAME's; the five DSP programs, the sound program and the I/O program are turned into
   C when you build, each checked against the interpreter it was made from. The sound chip (YM2151) is this project's own
   code. Online play links two cabinets the way the arcade's own cable did.
+- **Air Combat**: the same System 21 board, run on Cyber Sled's code (`cybsled/host.cmake`, the way the System 22 games share
+  `engine/`): the `aircomb/` folder adds only the game's table, its controls and its two 68000 programs (`aircomb/gen/acm_lifted.c`,
+  `acs_lifted.c`), lifted with [tools/lift](tools/lift/README.md) from MAME traces of the game being played, the pointer tables in the
+  program's data and the lifted game itself. Its two DSP programs (kept in the master 68000's ROM on this game), sound program and
+  I/O program are turned into C when you build. Not done: widescreen, and the link play MAME doubts the game has.
 - **Time Crisis II**: a Namco **System 23** board (a MIPS main CPU, an H8 sound / sub CPU, an H8 on the gun I/O board). The MIPS
   program is translated to C (`tc2/gen/tc2_lifted_*.c`) and was checked instruction by instruction against MAME's; the two H8
   programs are turned into C when you build. The 3D chips, the text layer, the C352 sound chip and the JVS link are its own code
@@ -241,6 +247,7 @@ cybrcomm/build.sh ~/Downloads/cybrcomm.zip ~/Downloads/namcoc74.zip        # Cyb
 ridgera2/build.sh ~/Downloads/ridgera2.zip ~/Downloads/namcoc74.zip        # Ridge Racer 2
 ridgerac/build.sh ~/Downloads/ridgerac.zip ~/Downloads/namcoc74.zip        # Ridge Racer
 cybsled/build.sh ~/Downloads/cybsled.zip ~/Downloads/namcoc67.zip ~/Downloads/namcoc68.zip   # Cyber Sled
+aircomb/build.sh ~/Downloads/aircomb.zip ~/Downloads/namcoc67.zip ~/Downloads/namcoc68.zip   # Air Combat
 tc2/build.sh ~/Downloads/timecrs2.zip                                                    # Time Crisis 2 (then tc2/launch.sh)
 crszone/build.sh ~/Downloads/crszone.zip                                                 # Crisis Zone (then crszone/launch.sh)
 aking/build.sh ~/Downloads/aking.zip                                                     # Angler King (then aking/launch.sh)
@@ -265,6 +272,7 @@ Then play:
 ./launch.sh r2        # Ridge Racer 2
 ./launch.sh rr1       # Ridge Racer
 ./launch.sh cs        # Cyber Sled
+./launch.sh ac21      # Air Combat
 ./launch.sh           # the list of games and options
 ```
 
@@ -433,6 +441,13 @@ levers, A / RT gun, B / LT missile, Y view. Everything can be changed in the men
 a server, then Ready / Start battle in the lobby -- the two machines restart linked, with free play on, and the game's own VS mode
 takes over ("WAITING FOR YOUR OPPONENT"); T opens the chat during play. Settings live in `cybsled/cs21_controls.cfg`, the operator
 settings and high scores in `cybsled/cs21.nv`.
+
+**Air Combat.** A flight stick and a throttle. `5` coin (a game costs four), `1` / Enter start (it also picks in the menus), the arrow
+keys fly the stick (Up pushes it forward: nose down; Left / Right roll), `A` / `Z` throttle up (faster) / down, Left Ctrl or Space
+the trigger (guns), Left Alt or `X` a missile, `F2` the test switch (its menu: up / down on the stick, trigger enters, missile goes
+back), `Esc` menu. On a pad: the left stick flies, the right stick (or RT / LT) is the throttle, A trigger, B missile. Everything can
+be changed in the menu (**Controls**). Settings live in `aircomb/ac21_controls.cfg`, the operator settings and high scores in
+`aircomb/ac21.nv`.
 
 #### Two sticks (Cyber Sled and Cyber Commando)
 

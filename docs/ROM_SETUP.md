@@ -212,6 +212,20 @@ It checks all 30 chip files by name, size and CRC and copies them into `cybsled/
 do this themselves the first time the game starts, from the three zips in the game's `roms` folder. The first build compiles the two
 68000 programs one at a time (about 3 GB of RAM for the larger). Compare your files with [ROM_CHECKSUMS.md](ROM_CHECKSUMS.md).
 
+## Air Combat
+
+Air Combat (Namco System 21, run on Cyber Sled's code) needs three MAME sets: `aircomb.zip` (Air Combat, US AC2), `namcoc67.zip` and
+`namcoc68.zip` (the same two BIOS sets as Cyber Sled). Give them to the build script:
+
+```bash
+aircomb/build.sh /path/to/aircomb.zip /path/to/namcoc67.zip /path/to/namcoc68.zip
+```
+
+It checks all 27 chip files by name, size and CRC and copies them into `aircomb/extracted/`; the two 68000 programs are the chip pairs
+`ac2-mpr-u.3j` / `ac2-mpr-l.1j` (master, which also holds the two DSP programs) and `ac2-spr-u.6c` / `ac2-spr-l.4c` (slave). The
+`aircombj/` files in MAME's zip (the Japanese AC1 set) are not used. The installed packages do this themselves the first time the game
+starts, from the three zips in the game's `roms` folder. Compare your files with [ROM_CHECKSUMS.md](ROM_CHECKSUMS.md).
+
 ## Time Crisis II
 
 Time Crisis II (Namco System 23) needs one MAME set: `timecrs2.zip` (US, TSS3 Ver.B). Give it to the build script:

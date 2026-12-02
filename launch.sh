@@ -50,7 +50,7 @@
 # Cyber Sled keys:  5 coin, 1/Enter start, arrow keys drive, E/D/S/F + I/K/J/L the two levers, Z gun, X missile,
 #                   C view, F2 test switch, Esc menu (Online: play against a friend), F12 picture.
 # Air Combat keys:  5 coin, 1/Enter start, arrows fly (Up = nose down), A / Z throttle, Ctrl or Space trigger, Alt or X missile,
-#                   C view, F2 test switch, Esc menu, F12 picture; pad: left stick flies, right stick throttle, A trigger, B missile.
+#                   F2 test switch, Esc menu, F12 picture; pad: left stick flies, right stick / triggers throttle, A trigger, B missile.
 
 # THE PLAY OPTIONS (GitHub #85): when every argument is one of these the game starts in its window with them -- a window-scale
 # number, --fullscreen, --set KEY=VALUE (any line of the game's settings file, this run only). Anything else passes to the program.

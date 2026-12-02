@@ -46,4 +46,4 @@ cmake -S . -B build -DCMAKE_C_COMPILER="$CC" -DCMAKE_BUILD_TYPE=RelWithDebInfo $
 cmake --build build --target ac21 -j"${JOBS:-1}"
 
 printf '\nDone! From the top folder, start the game with:   ./launch.sh ac21\n'
-printf '  5 = coin   1/Enter = start   arrows = stick   A/Z = throttle   Ctrl/Space = trigger   Alt/X = missile   C = view   Esc = menu\n\n'
+printf '  5 = coin   1/Enter = start   arrows = stick   A/Z = throttle   Ctrl/Space = trigger   Alt/X = missile   F2 = test switch   Esc = menu\n\n'

@@ -1,10 +1,12 @@
 /*
  * ac21_input.c -- Air Combat's cabinet on a keyboard, gamepads and joysticks, for the shared System 21 host (s21_host.h): a flight
- * stick (the C68's A-D channels 1 = roll, 2 = pitch), a throttle (channel 3), the trigger, missile and view buttons, coin, start, the
- * Test switch (a TOGGLE, F2) and the Service button. Every row is bound on the Controls page (engine/twin_stick.c): a key, a gamepad
+ * stick (the C68's A-D channels 1 = roll, 2 = pitch), a throttle (channel 3), the trigger (SHOOT1) and missile (SHOOT2) buttons
+ * -- the two the game's SWITCH TEST lists --, coin, start, the Test switch (a TOGGLE, F2) and the Service button. Every row is bound on the Controls page (engine/twin_stick.c): a key, a gamepad
  * button or stick, or any joystick's axis, hat or button. MAME's ranges (INPUT_PORTS_START( aircomb )): stick X 0x40..0xC0, stick Y
  * 0x08..0xF8, throttle 0x40..0xC0, each centred at 0x80; a held key ramps the axis (PORT_KEYDELTA) and the stick and throttle spring
- * back when released, an axis sets it directly. Up on the stick is 0x08 end of Y (MAME: "reversed AD stick Y ... is correct").
+ * back when released, an axis sets it directly. Measured in the game: stick X low rolls left; stick Y 0x08 (the stick pushed forward)
+ * dives, 0xF8 climbs (MAME: "reversed AD stick Y ... is correct"); the throttle's LOW end is faster (held at 0xC0 the speed fell from
+ * 378 to 162 in level flight), 0x80 cruises.
  */
 #include <stdio.h>
 #include <string.h>
@@ -18,24 +20,21 @@
 #include "s21_io.h"
 
 /* the Controls page's rows (twin_stick.h: the eight directions first; the right stick's up / down is the throttle) */
-enum { AC_GUN = TS_NDIR, AC_MISSILE, AC_VIEW, AC_B4, AC_B5, AC_B6, AC_COIN, AC_START, AC_SERVICE, AC_NCTL };
+enum { AC_GUN = TS_NDIR, AC_MISSILE, AC_COIN, AC_START, AC_SERVICE, AC_NCTL };
 static const ts_def ac_ctl[AC_NCTL] = {
     [TS_L_UP]    = { "Stick forward (dive)", "stick_up",    "Up",    "-lefty" },  [TS_L_DOWN]  = { "Stick back (climb)", "stick_down", "Down",  "+lefty" },
     [TS_L_LEFT]  = { "Stick left",           "stick_left",  "Left",  "-leftx" },  [TS_L_RIGHT] = { "Stick right",        "stick_right", "Right", "+leftx" },
     [TS_R_UP]    = { "Throttle up",          "throttle_up", "A",     "-righty,+righttrigger" }, [TS_R_DOWN]  = { "Throttle down",      "throttle_down", "Z",   "+righty,+lefttrigger" },
     [TS_R_LEFT]  = { "(not used)",           "unused_left", NULL,    NULL },      [TS_R_RIGHT] = { "(not used)",         "unused_right", NULL,   NULL },
-    [AC_GUN]     = { "Trigger (gun)", "gun",     "Left Ctrl,Space", "a" },
-    [AC_MISSILE] = { "Missile",       "missile", "Left Alt,X",      "b" },
-    [AC_VIEW]    = { "View change",   "view",    "C",               "y" },
-    [AC_B4]      = { "Button 4",      "button4", "V",               "x" },
-    [AC_B5]      = { "Button 5",      "button5", "B",               "rightshoulder" },
-    [AC_B6]      = { "Button 6",      "button6", "N",               "leftshoulder" },
+    [AC_GUN]     = { "Trigger (gun)", "gun",     "Left Ctrl,Space", "a,rightshoulder" },
+    [AC_MISSILE] = { "Missile",       "missile", "Left Alt,X",      "b,leftshoulder" },
     [AC_COIN]    = { "Coin",          "coin",    "5",               "back" },
     [AC_START]   = { "Start",         "start",   "1,Return",        "start" },
     [AC_SERVICE] = { "Service button", "service", "9",              NULL },
 };
-/* the cabinet's port bits (MAME aircomb, active low): MCUH buttons, MCUB start, MCUC coin / service */
-static const uint8_t btn_bit[6] = { 0x20, 0x08, 0x02, 0x01, 0x10, 0x04 };   /* BUTTON1..6 = gun, missile, view, 4, 5, 6 */
+/* the cabinet's port bits (MAME aircomb, active low): MCUH SHOOT1 0x20 / SHOOT2 0x08 (MAME's buttons 3-6 -- 0x02 0x01 0x10 0x04 --
+ * are not on the SWITCH TEST page), MCUB start, MCUC coin / service */
+static const uint8_t btn_bit[2] = { 0x20, 0x08 };
 
 static void cfg_save(const char *k, const char *v) { eng_cfg_set(k, v); }
 static int test_on, test_prev;
@@ -77,7 +76,7 @@ void s21_input_update(void)
     s21_inputs in = base_in();
     for (int i = 0; i < 3; i++) {
         bool dig; double a = ts_lever(lev[i][0], lev[i][1], &dig);   /* -1 (up / left) .. +1 (down / right) */
-        if (i == 2) a = -a;                                          /* the throttle: up = more (the high end) */
+                                                                     /* the throttle: up = faster = the LOW end */
         ramp(i, dig && a < 0, dig && a > 0);
         int v = axis[i];
         if (!dig && a != 0) {                                        /* an axis out of its deadzone sets the channel */
@@ -87,7 +86,7 @@ void s21_input_update(void)
         in.an[1 + i] = (uint8_t)v;
     }
     uint8_t h = 0xFF;
-    for (int b = 0; b < 6; b++) if (ts_held(AC_GUN + b)) h &= (uint8_t)~btn_bit[b];
+    for (int b = 0; b < 2; b++) if (ts_held(AC_GUN + b)) h &= (uint8_t)~btn_bit[b];
     in.mcuh = h;
     in.mcub = (uint8_t)(0xFF & ~(ts_held(AC_START) ? 0x80 : 0));
     const int test = SDL_GetKeyboardState(NULL)[SDL_SCANCODE_F2];
@@ -140,7 +139,7 @@ static void change(int r, int dir)
 static void notes(void (*line)(const char *fmt, ...))
 {
     line("Enter on a row, then press a key or button, push a hat or move a stick (Esc cancels).");
-    line("Arrows fly, A / Z throttle, Ctrl or Space trigger, Alt or X missile, C view, 5 coin, 1 start, F2 test switch.");
+    line("Arrows fly (Up dives), A / Z throttle, Ctrl or Space trigger, Alt or X missile, 5 coin (four a credit), 1 start, F2 test.");
     line("Left clears a row, Right puts its defaults back.");
 }
 static const eng_ui_page page = { "Controls", 640, 170, 20, nrows, has_value, NULL, text, change, notes };

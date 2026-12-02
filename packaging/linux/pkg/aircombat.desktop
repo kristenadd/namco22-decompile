@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Air Combat
+Comment=Namco's 1993 System 21 arcade jet fighter Air Combat (decompiled engine)
+Exec=aircombat
+Icon=aircombat
+Terminal=false
+Categories=Game;ArcadeGame;

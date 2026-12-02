@@ -16,6 +16,8 @@ for r in $(seq 1 "$ROUNDS"); do
            run --coin 600 --start 800 --play 860 &
            run --coin 900 --start 1100 --play 1200 &
            RUN_FRAMES=12000 run --coin 1500 --start 1700 --play 1900 &
+           RUN_FRAMES=30000 run --coin 1500 --start 1700 --play 1900 &     # a whole game and the attract cycle after it
+           RUN_FRAMES=30000 run &                                           # every attract demo
            CS_FUZZ=1 run &
            CS_FUZZ=2 CS_FUZZ_TEST=1500:3000 run &
            CS_FUZZ=3 CS_FUZZ_TEST=600:4000 run &

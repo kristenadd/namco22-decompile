@@ -208,6 +208,30 @@ int main(int argc, char **argv)
 #endif
     for (int f = 0; f < frames; f++) {
 #ifdef S21_WITH_HOST
+        if (!window && getenv("CS_SCRIPT")) {   /* tests: CS_SCRIPT=<file> of "FROM TO what..." lines, each held over frames FROM..TO-1: b=<bits>
+                                                   c=<bits> h=<bits> pressed on MCUB / MCUC / MCUH (active low), an<N>=<hex> an A-D channel */
+            static int n = -1; static struct { int f0, f1; unsigned b, c, h; int an[8]; } L[256];
+            if (n < 0) {
+                n = 0; FILE *sf = fopen(getenv("CS_SCRIPT"), "r"); char line[256];
+                while (sf && n < 256 && fgets(line, sizeof line, sf)) {
+                    if (sscanf(line, "%d %d", &L[n].f0, &L[n].f1) != 2) continue;
+                    L[n].b = L[n].c = L[n].h = 0; for (int a = 0; a < 8; a++) L[n].an[a] = -1;
+                    for (char *t = strtok(line, " \t\n"); t; t = strtok(NULL, " \t\n")) {
+                        unsigned v; int k;
+                        if (sscanf(t, "b=%x", &v) == 1) L[n].b = v; else if (sscanf(t, "c=%x", &v) == 1) L[n].c = v;
+                        else if (sscanf(t, "h=%x", &v) == 1) L[n].h = v; else if (sscanf(t, "an%d=%x", &k, &v) == 2 && k >= 0 && k < 8) L[n].an[k] = (int)v;
+                    }
+                    n++;
+                }
+                if (sf) fclose(sf);
+            }
+            s21_inputs in; s21_io_default_inputs(&in);
+            for (int k = 0; k < n; k++) if (f >= L[k].f0 && f < L[k].f1) {
+                in.mcub &= (uint8_t)~L[k].b; in.mcuc &= (uint8_t)~L[k].c; in.mcuh &= (uint8_t)~L[k].h;
+                for (int a = 0; a < 8; a++) if (L[k].an[a] >= 0) in.an[a] = (uint8_t)L[k].an[a];
+            }
+            s21_io_set_inputs(&in);
+        } else
         if (!window && getenv("CS_DEBUG") && coin_f < 0 && start_f < 0 && play_f < 0) {   /* headless Debug page test (s21_debug_page.c) */
             s21_inputs in; s21_io_default_inputs(&in);
             static int init, ndp, an_from = 0, an_to = 0x7FFFFFFF, tan_set; static int dpf[16], dpl[16]; static unsigned tan[4];
