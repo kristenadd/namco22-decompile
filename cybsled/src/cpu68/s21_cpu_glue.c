@@ -16,6 +16,9 @@
 #define _WIN32_WINNT 0x0600                            /* IsThreadAFiber: Vista and later */
 #endif
 #include <windows.h>
+#elif defined(__APPLE__) && defined(__aarch64__)      /* Apple arm64 (iOS devices, Apple-silicon Macs): our own context switch, below */
+#include <sys/mman.h>
+#define S21_ARM64_CTX 1
 #else
 #include <ucontext.h>
 #include <sys/mman.h>
@@ -91,6 +94,35 @@ static LPVOID sched_fib, cpu_fib;                      /* the board's scheduler 
 static void WINAPI fib_entry(LPVOID p) { (void)p; entry(); }
 #define TO_SCHED() SwitchToFiber(sched_fib)
 #define TO_CPU()   SwitchToFiber(cpu_fib)
+#elif defined(S21_ARM64_CTX)
+/* APPLE ARM64: makecontext / swapcontext do not work on an iOS DEVICE (deprecated there; they work in the Simulator, which runs on
+ * macOS's libc), so the 68000s never started on an iPhone -- a black picture under working touch controls. This is the whole of what
+ * the coroutine needs: save the callee-saved registers of AAPCS64 (x19-x28, fp, lr, sp, d8-d15) and load the other side's. A new
+ * context "returns" into ctx_start, which calls entry() (entry never returns). Each unit gets its own names (both CPUs' units are
+ * linked into one program, their other symbols made private by nmedit). Used on Apple-silicon Macs too, so the desktop build runs
+ * the same code the phone does. */
+typedef struct { uint64_t x[12], sp, d[8]; } s21_ctx;        /* x19..x28, x29 (fp), x30 (lr); sp; d8..d15 */
+#define S21_STR2(x) #x
+#define S21_STR(x) S21_STR2(x)
+#define CTX_SWAP  "_s21_ctx_swap_" S21_STR(S21_CPU)
+#define CTX_START "_s21_ctx_start_" S21_STR(S21_CPU)
+void ctx_swap(s21_ctx *save, s21_ctx *load) __asm__(CTX_SWAP);
+void ctx_start(void) __asm__(CTX_START);
+__asm__(".text\n.p2align 2\n.globl " CTX_SWAP "\n" CTX_SWAP ":\n"
+        "  stp x19, x20, [x0, #0]\n  stp x21, x22, [x0, #16]\n  stp x23, x24, [x0, #32]\n  stp x25, x26, [x0, #48]\n"
+        "  stp x27, x28, [x0, #64]\n  stp x29, x30, [x0, #80]\n  mov x9, sp\n  str x9, [x0, #96]\n"
+        "  stp d8, d9, [x0, #104]\n  stp d10, d11, [x0, #120]\n  stp d12, d13, [x0, #136]\n  stp d14, d15, [x0, #152]\n"
+        "  ldp x19, x20, [x1, #0]\n  ldp x21, x22, [x1, #16]\n  ldp x23, x24, [x1, #32]\n  ldp x25, x26, [x1, #48]\n"
+        "  ldp x27, x28, [x1, #64]\n  ldp x29, x30, [x1, #80]\n  ldr x9, [x1, #96]\n  mov sp, x9\n"
+        "  ldp d8, d9, [x1, #104]\n  ldp d10, d11, [x1, #120]\n  ldp d12, d13, [x1, #136]\n  ldp d14, d15, [x1, #152]\n"
+        "  ret\n"
+        ".globl " CTX_START "\n" CTX_START ":\n"
+        "  blr x19\n  brk #0\n");
+static s21_ctx sched_ctx, cpu_ctx;
+static char *stacks[2];                                /* two: a reset from inside the CPU's own coroutine starts on the other */
+static int cur_stack;
+#define TO_SCHED() ctx_swap(&cpu_ctx, &sched_ctx)
+#define TO_CPU()   ctx_swap(&sched_ctx, &cpu_ctx)
 #else
 static ucontext_t sched_ctx, cpu_ctx;
 static char *stacks[2];                                /* two: a reset from inside the CPU's own coroutine starts on the other */
@@ -144,6 +176,16 @@ static void make_entry(void)
     if (cpu_fib) DeleteFiber(cpu_fib);
     cpu_fib = CreateFiber(STACK_SZ, fib_entry, NULL);  /* STACK_SZ reserved, committed as touched */
     if (!cpu_fib) { fprintf(stderr, "[%s] CreateFiber failed (%lu)\n", TAG, (unsigned long)GetLastError()); exit(1); }
+#elif defined(S21_ARM64_CTX)
+    cur_stack ^= 1;
+    if (!stacks[cur_stack]) {
+        stacks[cur_stack] = mmap(NULL, STACK_SZ, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+        if (stacks[cur_stack] == MAP_FAILED) { perror("mmap"); exit(1); }
+    }
+    memset(&cpu_ctx, 0, sizeof cpu_ctx);
+    cpu_ctx.sp = ((uint64_t)(uintptr_t)(stacks[cur_stack] + STACK_SZ)) & ~(uint64_t)15;   /* the stack grows down, 16-byte aligned */
+    cpu_ctx.x[0] = (uint64_t)(uintptr_t)entry;                                          /* x19: what ctx_start calls */
+    cpu_ctx.x[11] = (uint64_t)(uintptr_t)ctx_start;                                     /* x30: where the first switch "returns" */
 #else
     cur_stack ^= 1;
     if (!stacks[cur_stack]) {
@@ -185,7 +227,11 @@ static void (*env_hook)(uint32_t);
 static void reset_hook(uint32_t pc)
 {
     if (!rr_in_irq) {
+#ifdef S21_ARM64_CTX
+        if (xpos < nxs && xcnt == xs[xpos]) { static s21_ctx dead; xpos++; make_entry(); ctx_swap(&dead, &cpu_ctx); }
+#else
         if (xpos < nxs && xcnt == xs[xpos]) { xpos++; make_entry(); setcontext(&cpu_ctx); }
+#endif
         xcnt++;
     }
     if (env_hook) env_hook(pc);
