@@ -27,7 +27,7 @@ where a MAME set has since renamed one (see [docs/ROM_CHECKSUMS.md](docs/ROM_CHE
 | Game | Year | Status | Online play | Game files you need | Linux | Windows |
 |---|---|---|---|---|---|---|
 | **Cyber Sled** | 1993 | Playable; developer test mode, widescreen with the HUD at the edges | **yes**, 2 players ([how](#playing-online)) | `cybsled.zip` + `namcoc67.zip` + `namcoc68.zip` | yes | yes |
-| **Air Combat** | 1993 | Playable (new; attract, coin-up, level select, a mission in flight and the test menu checked on macOS); US version | no | `aircomb.zip` + `namcoc67.zip` + `namcoc68.zip` | not tested yet | not yet |
+| **Air Combat** | 1993 | Playable (new; attract, coin-up, level select, a mission in flight and the test menu checked on macOS; plays in the iOS Simulator with touch controls); US version | no | `aircomb.zip` + `namcoc67.zip` + `namcoc68.zip` | not tested yet | not yet |
 
 ### System 23
 
