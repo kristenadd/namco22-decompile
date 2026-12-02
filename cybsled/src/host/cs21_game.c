@@ -20,6 +20,14 @@ static const eng_rom_t cs_roms[] = {          /* MAME -listxml cybsled / namcoc6
     { "c68.bin", 0x8000 },                                            /* namcoc68.zip */
 };
 
+/* widescreen: the battle HUD's C355 sprite formats, which may move to the picture's edges (src/video/s21_video.c) */
+static int cs_hud_fmt(int f)
+{
+    return (f >= 904 && f <= 905) || f == 921 || (f >= 923 && f <= 926) || (f >= 930 && f <= 934) || f == 937 || f == 939
+        || (f >= 943 && f <= 946) || (f >= 951 && f <= 953) || f == 955 || f == 957 || f == 958 || f == 962 || f == 963
+        || (f >= 986 && f <= 989) || (f >= 994 && f <= 997) || f == 1002 || f == 1107 || f == 1108 || f == 884;
+}
+
 const s21_game_t s21_game = {
     .title = "Cyber Sled", .tag = "CS", .shot_prefix = "cs", .cfg_file = "cs21_controls.cfg", .nv_file = "cs21.nv",
     .log_file = "cybsled.log", .log_tag = "[cs21]",
@@ -35,5 +43,6 @@ const s21_game_t s21_game = {
     .roms = cs_roms, .nroms = (int)(sizeof cs_roms / sizeof cs_roms[0]),
     .cuskey_pc = { 0x8061, 0x8069, 0x8070 }, .cuskey_val = { 0xFE95, 0xFFFF, 0x016A },   /* MAME NAMCOS21_CYBERSLED */
     .snd_swap = true, .snd_c140_gain = 0.25, .snd_ym_gain = 0.15,
-    .widescreen = true, .online = true,        /* the Debug page: s21_extra_page() in src/host/s21_debug_page.c */
+    .widescreen = true, .online = true,
+    .wide_dsp_addr = 0x8415, .wide_dsp_pc = 0x85BF, .wide_hud_fmt = cs_hud_fmt,        /* the Debug page: s21_extra_page() in src/host/s21_debug_page.c */
 };

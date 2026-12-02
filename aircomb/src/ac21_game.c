@@ -37,7 +37,8 @@ const s21_game_t s21_game = {
     .roms = ac_roms, .nroms = (int)(sizeof ac_roms / sizeof ac_roms[0]),
     .cuskey_pc = { 0x8062, 0x806A, 0x8071 }, .cuskey_val = { 0xFEB9, 0xFFFF, 0x0146 },   /* MAME NAMCOS21_AIRCOMBAT */
     .snd_swap = false, .snd_c140_gain = 0.50, .snd_ym_gain = 0.30,
-    .widescreen = false, .online = false,
+    .widescreen = true, .online = false,
+    .wide_dsp_addr = 0x8415, .wide_dsp_pc = 0x861F,   /* the master copies the slave's scene header (RPTK 0x19 ; BLKD 0x20C,*+ to DSP RAM 0x8400) */
     .fps_default = 60,                         /* Auto's 120 Hz re-show missed refreshes at this game's frame cost (engine/eng_display.h) */
 };
 

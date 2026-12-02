@@ -36,7 +36,12 @@ typedef struct {
     /* the speakers (MAME): Cyber Sled's two are front / rear with its routes swapped, C140 0.25, YM2151 0.15 */
     bool snd_swap; double snd_c140_gain, snd_ym_gain;
     /* what the host offers */
-    bool widescreen;                   /* Hor+ widescreen: the DSP window and 68000 cull hooks know this game's programs (Cyber Sled) */
+    bool widescreen;                   /* Hor+ widescreen offered (Display > Widescreen) */
+    /* widescreen, the game's own hooks (0 / NULL = none): the master C67's write of the slave's reject-window half-size (DSP RAM
+     * address and the PC of the writing instruction, src/dsp/s21_dsp.c), and which C355 sprite formats are HUD that may move to
+     * the picture's edges (src/video/s21_video.c) */
+    uint16_t wide_dsp_addr, wide_dsp_pc;
+    int (*wide_hud_fmt)(int fmt);
     bool online;                       /* the C139 link to another cabinet and the Online page (src/link) */
     int fps_default;                   /* Display > Frame rate with nothing saved: 0 = Auto (the display's rate), 60 = one picture a frame */
 } s21_game_t;

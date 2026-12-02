@@ -27,7 +27,7 @@ where a MAME set has since renamed one (see [docs/ROM_CHECKSUMS.md](docs/ROM_CHE
 | Game | Year | Status | Online play | Game files you need | Linux | Windows |
 |---|---|---|---|---|---|---|
 | **Cyber Sled** | 1993 | Playable; developer test mode, widescreen with the HUD at the edges | **yes**, 2 players ([how](#playing-online)) | `cybsled.zip` + `namcoc67.zip` + `namcoc68.zip` | yes | yes |
-| **Air Combat** | 1993 | Playable (new; attract, coin-up, level select, a mission in flight and the test menu checked on macOS; plays in the iOS Simulator with touch controls); US version | no | `aircomb.zip` + `namcoc67.zip` + `namcoc68.zip` | not tested yet | not yet |
+| **Air Combat** | 1993 | Playable (new; attract, coin-up, level select, a mission in flight and the test menu checked on macOS; plays in the iOS Simulator and on an iPhone; widescreen); US version | no | `aircomb.zip` + `namcoc67.zip` + `namcoc68.zip` | not tested yet | not yet |
 
 ### System 23
 
@@ -187,7 +187,7 @@ and checked, piece by piece, against the arcade machine running in
   `engine/`): the `aircomb/` folder adds only the game's table, its controls and its two 68000 programs (`aircomb/gen/acm_lifted.c`,
   `acs_lifted.c`), lifted with [tools/lift](tools/lift/README.md) from MAME traces of the game being played, the pointer tables in the
   program's data and the lifted game itself. Its two DSP programs (kept in the master 68000's ROM on this game), sound program and
-  I/O program are turned into C when you build. Not done: widescreen, and the link play MAME doubts the game has.
+  I/O program are turned into C when you build. Widescreen (Display > Widescreen) shows the 3D across the whole picture with the HUD in the middle. Not done: the link play MAME doubts the game has.
 - **Time Crisis II**: a Namco **System 23** board (a MIPS main CPU, an H8 sound / sub CPU, an H8 on the gun I/O board). The MIPS
   program is translated to C (`tc2/gen/tc2_lifted_*.c`) and was checked instruction by instruction against MAME's; the two H8
   programs are turned into C when you build. The 3D chips, the text layer, the C352 sound chip and the JVS link are its own code

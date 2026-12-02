@@ -433,7 +433,10 @@ void c25_dw(c71_t *d, uint32_t a, uint32_t v)
         if (LS_REAL(d)) ls_log(d == &B.s, 'w', 'D', a, (uint16_t)v);
 #endif
         if (is_master(d) && a >= 0x8000) {
-            if (view_extra && s21_game.widescreen && a == 0x8415 && d->cur_pc == 0x85BF) v = (v + (uint32_t)view_extra) & 0xFFFF;   /* widescreen, see below */
+            { static int lg = -1; static unsigned n; if (lg < 0) lg = getenv("S21_WIDE_LOG") != NULL;   /* S21_WIDE_LOG=1: the window word as written */
+              if (lg && a == s21_game.wide_dsp_addr && ++n % 600 == 1) fprintf(stderr, "[WIDE] DSP RAM %04X = %u at pc %04X (extra %d)\n", a, (unsigned)v, d->cur_pc, view_extra); }
+            if (view_extra && s21_game.wide_dsp_pc && a == s21_game.wide_dsp_addr && d->cur_pc == s21_game.wide_dsp_pc)
+                v = (v + (uint32_t)view_extra) & 0xFFFF;   /* widescreen, see below (Cyber Sled: 0x8415 at 0x85BF) */
             dspram_w(a - 0x8000, v);
         }
         /* 0x2000-0x200F: custom key writes, no effect modelled; everything else unmapped */

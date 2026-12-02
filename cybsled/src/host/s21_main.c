@@ -209,7 +209,7 @@ int main(int argc, char **argv)
 #endif
     for (int f = 0; f < frames; f++) {
 #ifdef S21_WITH_HOST
-        if (!window && getenv("CS_SCRIPT")) {   /* tests: CS_SCRIPT=<file> of "FROM TO what..." lines, each held over frames FROM..TO-1: b=<bits>
+        if (getenv("CS_SCRIPT")) {             /* tests (headless or in a window): CS_SCRIPT=<file> of "FROM TO what..." lines, each held over frames FROM..TO-1: b=<bits>
                                                    c=<bits> h=<bits> pressed on MCUB / MCUC / MCUH (active low), an<N>=<hex> an A-D channel */
             static int n = -1; static struct { int f0, f1; unsigned b, c, h; int an[8]; } L[256];
             if (n < 0) {

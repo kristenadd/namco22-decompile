@@ -283,12 +283,7 @@ static void zoomdraw_to(uint16_t *bm, int stride, int xoff, int cx0, int cx1, in
  * picture: nothing here runs. */
 __attribute__((weak)) int g_eng_hud_edges_on = 0;        /* src/host/s21_glutil.c (engine/eng_display.c sets it) */
 static int wide_e;
-static int hud_fmt(int f)
-{
-    return (f >= 904 && f <= 905) || f == 921 || (f >= 923 && f <= 926) || (f >= 930 && f <= 934) || f == 937 || f == 939
-        || (f >= 943 && f <= 946) || (f >= 951 && f <= 953) || f == 955 || f == 957 || f == 958 || f == 962 || f == 963
-        || (f >= 986 && f <= 989) || (f >= 994 && f <= 997) || f == 1002 || f == 1107 || f == 1108 || f == 884;
-}
+static int hud_fmt(int f) { return s21_game.wide_hud_fmt && s21_game.wide_hud_fmt(f); }   /* the game's HUD formats (s21_game.h) */
 static int hud_shift[256];                                /* per sprite this frame: -E / 0 / +E (0 = drawn into the board as always) */
 static void sprite_extent(const c355_spr *s, int *x0, int *x1);
 static void hud_classify(void)
@@ -642,6 +637,16 @@ static void prepare_gl(bool sprites_built)
             memcpy(r + wide_e, render_bm + (size_t)y * S21_W, S21_W * sizeof *wbm);
         }
         wide_backdrop();
+        /* a SHADOW over the whole board (Air Combat dims the picture under its tutorial messages with a board-wide shadow sprite):
+         * a row whose two edge columns hold the same shadow sprite value continues it across both strips, so the side strips
+         * darken with the rest. One that touches a single edge (a panel) stays inside the board. */
+        for (int y = 0; y < S21_H; y++) {
+            uint16_t *r = wbm + (size_t)y * W2;
+            const uint16_t a = r[wide_e], b = r[wide_e + S21_W - 1];
+            const int p = (a >> 12) & 3;
+            if (a != b || a == 0xffff || p == 1 || p == 2 || (((a & 0xfff) ^ 0xf00) & 0xff) > 1) continue;
+            for (int x = 0; x < wide_e; x++) { r[x] = a; r[wide_e + S21_W + x] = a; }
+        }
         for (int k = 0; k < nspl; k++)                  /* the HUD at the screen edges, on top as before */
             if (hud_shift[k]) {
                 c355_spr t = spl[k];
