@@ -7,18 +7,6 @@
 #include "eng_vsync.h"
 #include "eng_display.h"
 #include "eng_cfg.h"
-#if defined(__APPLE__)
-#include <TargetConditionals.h>
-#endif
-/* Display > Frame rate with nothing saved: Auto, except on an iPhone / iPad. There Auto on a 120 Hz screen is POLLED presentation (the
- * pictures between frames placed by a timer, src/tc2_window.c), and with MetalANGLE's presentation the System 23 games all but stopped:
- * Time Crisis II on an iPhone 18 Pro Max never got past the Parental Advisory in minutes, its log silent; at 60 (one picture a frame) it
- * runs 600 frames in 10 s with no refresh missed and 2 ms of work a frame. */
-#if defined(__APPLE__) && TARGET_OS_IPHONE
-#define FPS_DEFAULT 60
-#else
-#define FPS_DEFAULT ENG_VSYNC_DEFAULT
-#endif
 
 #define BASE_W 640
 #define BASE_H 480
@@ -168,7 +156,7 @@ void eng_disp_load(const char *cfg_path, int scale, bool fullscreen)
     d->gun_border = eng_cfg_int("gun_border", 0);
     if (d->gun_border < 0 || d->gun_border > 6) d->gun_border = 0;
     d->crosshair = eng_cfg_int("crosshair", 1) != 0;
-    d->fps = eng_vsync_rate_valid(eng_cfg_int("frame_rate", FPS_DEFAULT));
+    d->fps = eng_vsync_rate_valid(eng_cfg_int("frame_rate", ENG_VSYNC_DEFAULT));
     d->volume = eng_cfg_int("volume", 100);
     if (d->volume < 0) d->volume = 0;
     if (d->volume > 100) d->volume = 100;

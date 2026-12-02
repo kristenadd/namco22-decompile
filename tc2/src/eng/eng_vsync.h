@@ -107,13 +107,26 @@ static inline int eng_vsync_rate_valid(int fps)
 
 static inline void eng_vsync_resync(eng_vsync *v) { v->next_ns = v->pnext = v->cur = eng_vsync_ns(); v->vs_frames = 0; v->live = false; }
 
+/* iOS (iPhone / iPad): Auto is ONE PICTURE PER GAME FRAME, as on a 60 Hz display. Auto's other form -- the display's own rate, the extra
+ * pictures placed between frames by a timer -- all but stopped every game on an iPhone 18 Pro Max (120 Hz, MetalANGLE), measured
+ * 2026-12-01 over 30 s of each attract: the System 22 / 21 games and Prop Cycle showed 1.5-77 of 120 pictures a second (Ridge Racer 2:
+ * 3, Ace Driver: 4, 230-270 of 600 frames missing their refresh), the System 23 games stalled before their attract. One picture a frame
+ * runs them at 60 with no refresh missed. A fixed rate chosen in Display > Frame rate still uses the timer. */
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+#if defined(__APPLE__) && TARGET_OS_IPHONE
+#define ENG_VSYNC_AUTO_IS_60 1
+#else
+#define ENG_VSYNC_AUTO_IS_60 0
+#endif
 static inline void eng_vsync_set_lock(eng_vsync *v, int fps)
 {
     fps = eng_vsync_rate_valid(fps);
     if (fps == v->choice) return;
     v->choice = fps;
     int lock; bool want_vsync;
-    if (fps == ENG_VSYNC_60 || (fps == 0 && (v->hz <= 0 || (v->hz >= 59 && v->hz <= 61)))) {
+    if (fps == ENG_VSYNC_60 || (fps == 0 && (ENG_VSYNC_AUTO_IS_60 || v->hz <= 0 || (v->hz >= 59 && v->hz <= 61)))) {
         lock = 0; want_vsync = v->auto_vsync;        /* 60, and Auto on a 60 Hz display: one picture per game frame, vsync while it blocks */
     } else if (fps == 0) {
         lock = v->hz; want_vsync = true;            /* Auto elsewhere: the display's own rate, vsync for a tear-free picture (the timer still paces) */
