@@ -16,6 +16,12 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#ifndef _WIN32
+#include <unistd.h>                    /* execv: File > Restart */
+#endif
+#if defined(__APPLE__)
+#include <mach-o/dyld.h>               /* _NSGetExecutablePath (macOS has no /proc/self/exe) */
+#endif
 #include "eng_args.h"
 #include "s21_board.h"
 #include "s21_cpu.h"
@@ -324,7 +330,22 @@ int main(int argc, char **argv)
     if (window) {
         if (s21_game.online) s21_net_restore_settings();
         if (s21_nvram_save(s21_game.nv_file)) fprintf(stderr, "%s NVRAM saved to %s\n", s21_game.log_tag, s21_game.nv_file);
+        const bool restart = ss22_host_restart_requested();
         ss22_host_close();
+        /* File > Restart: power-cycle the cabinet by running the program again, as engine/ss22_run.c does for the System 22 games.
+         * Returning from main instead QUIT the game -- on iOS (where ios_prefix.h turns this execv into a restart in place) it looked
+         * like a crash. Windows: no exec, it quits as before. */
+        if (restart) {
+            fflush(NULL);
+#if defined(__APPLE__)
+            char self[4096]; uint32_t n = sizeof self;
+            if (_NSGetExecutablePath(self, &n) == 0) execv(self, argv);
+            perror("restart");
+#elif !defined(_WIN32)
+            execv("/proc/self/exe", argv);
+            perror("restart");
+#endif
+        }
     }
 #endif
     return 0;
