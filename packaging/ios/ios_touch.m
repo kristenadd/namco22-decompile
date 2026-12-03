@@ -44,7 +44,9 @@ enum { ART_NONE, ART_STEER_L, ART_STEER_R, ART_GAS, ART_BRAKE, ART_VIEW, ART_SHI
 typedef struct {
     const char *name;
     int family, stick;
-    float steer_dz;          /* driving: the game's own deadzone on a pad's stick (of full deflection), which the steering starts past */
+    /* driving: what the game's host does to a pad's stick, which the touch steering undoes so the game gets exactly the steering
+     * asked for -- its deadzone (of full deflection; the travel past it is rescaled to 0..1) and its default response curve */
+    float steer_dz, steer_curve;
     /* driving */
     out_t gas, brake, shift_up, shift_down, view, start;
     /* stick: the big button, the one beside it, the pills above them (top, bottom) */
@@ -58,14 +60,14 @@ typedef struct {
 } layout_t;
 
 static const layout_t layouts[] = {
-    /* Rave Racer, Ace Driver, Ridge Racer, Ridge Racer 2 (raverace/src/rr_input.c): Start is the menu, there is no cabinet start */
-    { .name = "rr", .family = FAM_DRIVE, .steer_dz = 8000 / 32767.f,          /* rr_input.c g_pad_deadzone */ .gas = TRIG(RIGHT), .brake = TRIG(LEFT), .shift_up = BTN(RIGHTSHOULDER),
+    /* Rave Racer, Ace Driver, Ace Driver: Victory Lap, Ridge Racer, Ridge Racer 2 (raverace/src/rr_input.c): Start is the menu, there is no cabinet start */
+    { .name = "rr", .family = FAM_DRIVE, .steer_dz = 8000 / 32767.f, .steer_curve = 1.0f,   /* rr_input.c g_pad_deadzone, stick steering Linear */ .gas = TRIG(RIGHT), .brake = TRIG(LEFT), .shift_up = BTN(RIGHTSHOULDER),
       .shift_down = BTN(LEFTSHOULDER), .view = BTN(Y), .coin = BTN(BACK), .menu = BTN(START) },
     /* Dirt Dash (dirtdash/src/dd_game.c): A is view / select */
-    { .name = "dirtdash", .family = FAM_DRIVE, .steer_dz = 4000 / 32767.f,    /* engine/ss22_input.c PAD_DEADZONE */ .gas = TRIG(RIGHT), .brake = TRIG(LEFT), .shift_up = BTN(RIGHTSHOULDER),
+    { .name = "dirtdash", .family = FAM_DRIVE, .steer_dz = 4000 / 32767.f, .steer_curve = 1.5f,   /* engine/ss22_input.c PAD_DEADZONE, stick steering Medium */ .gas = TRIG(RIGHT), .brake = TRIG(LEFT), .shift_up = BTN(RIGHTSHOULDER),
       .shift_down = BTN(LEFTSHOULDER), .view = BTN(A), .coin = BTN(BACK), .menu = BTN(RIGHTSTICK) },
     /* Motocross Go! (tc2/src/tc2_input.c mx_actions): throttle A, brake B (the triggers lean); System 23's menu is Esc */
-    { .name = "motocross", .family = FAM_DRIVE, .steer_dz = 4000 / 32767.f,   /* tc2/src/eng/ss22_input.c PAD_DEADZONE */ .gas = BTN(A), .brake = BTN(B), .view = BTN(Y), .start = BTN(START),
+    { .name = "motocross", .family = FAM_DRIVE, .steer_dz = 4000 / 32767.f, .steer_curve = 1.5f,   /* tc2/src/eng/ss22_input.c PAD_DEADZONE, stick steering Medium */ .gas = BTN(A), .brake = BTN(B), .view = BTN(Y), .start = BTN(START),
       .coin = BTN(BACK), .menu = ESC },
     /* Air Combat 22 (airco22/src/ac_game.c): roll / pitch on the stick, the throttle on the triggers (up / down) */
     { .name = "aircombat", .family = FAM_STICK, .stick = S_LEFT, .l_primary = "GUN", .primary = BTN(A),
@@ -645,11 +647,16 @@ static const float kAlphaIdle = 0.9f, kAlphaPlaying = 0.35f;
         const finger_t *f = &_f[i];
         if (!f->touch) continue;
         if (f->target == T_STEER) {
-            /* full lock at the middle of an arrow; a touch just off the centre already turns (the game's own pad deadzone,
-             * which would swallow the first quarter of the steering in Rave Racer's runtime, is stepped over) */
-            const float dead = 0.012f, full = _c[_steerR].cx - _steer_split;
+            /* full lock from the inner quarter of either arrow, nearly linear before it. The left thumb steers: on the left arrow
+             * it lands on or past the arrow's middle, but reaching across to the right arrow it lands on that arrow's inner half
+             * (a Rave Racer recording from the phone: right turns at 40-55% of the lock, left ones at full), and full lock at
+             * the middle under a t^1.5 curve gave the right arrow's inner edge 17% of the lock. The value sent undoes the host's
+             * pad deadzone and curve (Dirt Dash's and Motocross Go!'s Medium t^1.5 came on top of this one), so the game turns
+             * by exactly g. */
+            const float dead = 0.012f, full = _c[_steerR].cx - _steer_split - _c[_steerR].w * 0.25f;
             const float d = f->x - _steer_split, t = clamp01((fabsf(d) - dead) / (full - dead));
-            steer = t > 0 ? copysignf(L->steer_dz + (1 - L->steer_dz) * powf(t, 1.5f), d) : 0;
+            const float g = powf(t, 1.25f);
+            steer = t > 0 ? copysignf(L->steer_dz + (1 - L->steer_dz) * powf(g, 1 / L->steer_curve), d) : 0;
             if (steer < 0) sl = 1; else if (steer > 0) sr = 1;
         } else if (f->target == T_PEDALS) {
             if (f->x >= _pedal_split) gas = 1; else brake = 1;
