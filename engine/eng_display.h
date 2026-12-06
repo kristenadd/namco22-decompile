@@ -8,6 +8,8 @@
  *   Window size  1x..4x the board's 640x480 (16:9 of the same height with widescreen).
  *   Resolution   the RENDER size (the engine draws the frame at that many pixels and the picture is scaled to the window);
  *                the height counts, the width follows the shape. 640x480 is the board's own picture; 0x0 = native (window).
+ *   Render scale 1x / 2x / 3x the board's 480 lines: a resolution of 640k x 480k, its width following the shape (on iOS and
+ *                visionOS, which have no Resolution row, it is the way to choose the render size).
  *   Aspect       the picture's shape when widescreen is off: stretch, 4:3, 8:7, 16:9.
  *   Scaling      smooth (linear), sharp (nearest) or integer (the largest whole multiple of the render size).
  * Every change is applied at once and saved to the game's cfg file (engine/eng_cfg.c). Prop Cycle's and Rave Racer's own hosts
@@ -68,6 +70,11 @@ void eng_disp_set_wide(int on);
 void eng_disp_set_winmode(int m);
 void eng_disp_set_scale(int k);
 void eng_disp_set_res(int w, int h);
+/* RENDER SCALE: 1x / 2x / 3x the board's 480 lines, set as the resolution (640k x 480k); the width follows the picture's shape
+ * as for any resolution, so the aspect ratio is kept. 0 = the resolution is not one of the three (native, or another size). */
+int  eng_disp_render_scale(void);
+void eng_disp_set_render_scale(int k);
+void eng_disp_render_scale_label(char *out, size_t n);
 void eng_disp_set_aspect(int a);
 void eng_disp_set_wide_169(int on);       /* saved as wide_aspect: "16:9" or "window" */
 void eng_disp_set_scaling(int s);

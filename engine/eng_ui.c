@@ -65,7 +65,7 @@ static void file_change(int r, int dir)
 static const eng_ui_page page_file = { "File", 220, 0, 0, file_n, file_val, NULL, file_text, file_change, NULL };
 
 /* ---- Display: the choices of engine/eng_display.h ------------------------------ */
-enum { D_WIDE, D_MODE, D_SIZE, D_RES, D_ASPECT, D_SCALING, D_HUD, D_FPS, D_BRIGHT, D_CONTRAST, D_CROSS, D_XIMG, D_N };   /* D_CROSS.. last: only light-gun games show them */
+enum { D_WIDE, D_MODE, D_SIZE, D_RES, D_RSCALE, D_ASPECT, D_SCALING, D_HUD, D_FPS, D_BRIGHT, D_CONTRAST, D_CROSS, D_XIMG, D_N };   /* D_CROSS.. last: only light-gun games show them */
 static int disp_n(void) { return g_eng_disp_light_gun ? D_N : D_CROSS; }
 static bool disp_enabled(int r)
 {
@@ -84,6 +84,7 @@ static void disp_text(int r, char *l, size_t ln, char *v, size_t vn)
     case D_SIZE:    snprintf(l, ln, "Window size");
                     snprintf(v, vn, "%dx  (%d x %d)", g_eng_disp.scale, eng_disp_win_w(g_eng_disp.scale), eng_disp_win_h(g_eng_disp.scale)); break;
     case D_RES:     snprintf(l, ln, "Resolution"); eng_disp_res_label(g_eng_disp.res_w, g_eng_disp.res_h, v, vn); break;
+    case D_RSCALE:  snprintf(l, ln, "Render scale"); eng_disp_render_scale_label(v, vn); break;
     case D_ASPECT:  snprintf(l, ln, "Aspect ratio");   /* widescreen on: the wide picture's shape; off: how the 4:3 picture is shown */
                     snprintf(v, vn, "%s", g_eng_disp.wide ? (g_eng_disp.wide_169 ? "16:9" : "Fill the window") : eng_disp_aspect_name(g_eng_disp.aspect)); break;
     case D_SCALING: snprintf(l, ln, "Scaling"); snprintf(v, vn, "%s", eng_disp_scaling_name(g_eng_disp.scaling)); break;
@@ -109,6 +110,7 @@ static void disp_change(int r, int dir)
         eng_disp_res_get(cyc(i, d, n), &w, &h);
         eng_disp_set_res(w, h);
         break; }
+    case D_RSCALE:  { const int k = eng_disp_render_scale(); eng_disp_set_render_scale(k ? cyc(k - 1, d, 3) + 1 : d > 0 ? 1 : 3); break; }
     case D_ASPECT:  if (g_eng_disp.wide) eng_disp_set_wide_169(!g_eng_disp.wide_169); else eng_disp_set_aspect(cyc(g_eng_disp.aspect, d, 4)); break;
     case D_SCALING: eng_disp_set_scaling(cyc(g_eng_disp.scaling, d, 3)); break;
     case D_HUD:     eng_disp_set_hud_edges(!g_eng_disp.hud_edges); break;

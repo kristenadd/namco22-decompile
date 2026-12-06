@@ -79,7 +79,15 @@ static int row = 0;                    /* -1 = the tab strip */
 static bool kb_moved;                  /* keep the selected row in view after a key */
 
 /* ---- the rows ------------------------------------------------------------- */
-enum { D_WIDE, D_DRAW, D_MODE, D_SIZE, D_RES, D_ASPECT, D_SCALING, D_HUD, D_FPS, D_N };
+/* RENDER SCALE: 1x / 2x / 3x the board's 480 lines, set as the resolution (640k x 480k); the width follows the picture's shape,
+ * so the aspect ratio is kept. 0 = the resolution is not one of the three. */
+void rr_host_render_size(int *w, int *h);
+static int rr_render_scale(void)
+{
+    const int k = g_cfg_res_h / 480;
+    return k >= 1 && k <= 3 && g_cfg_res_h == 480 * k && g_cfg_res_w == 640 * k ? k : 0;
+}
+enum { D_WIDE, D_DRAW, D_MODE, D_SIZE, D_RES, D_RSCALE, D_ASPECT, D_SCALING, D_HUD, D_FPS, D_N };
 enum { C_FREEPLAY, C_FFB, C_FFB_DIR, C_FFB_KEEP, C_FFB_LOG, C_STICK, C_CAR, C_FIXED = C_CAR };   /* the Controls page's rows before the bindings */
 #define C_N (C_FIXED + (g_rr_game->ncars > 0))                 /* + Car, for a game that lists its cars (rr_game_t.cars) */
 enum { O_SERVER, O_NAME, O_HOST, O_FIND, O_CONNECT, O_STATUS, O_LOBBY0 };   /* then, not connected: one row per LAN game found; connected: the players, Ready, Start */
@@ -149,6 +157,9 @@ static void row_text(int t, int r, char *label, size_t ln, char *value, size_t v
                         else if (g_cfg_res_w == 640 && g_cfg_res_h == 480) snprintf(value, vn, "640 x 480  (arcade)");
                         else snprintf(value, vn, "%d x %d", g_cfg_res_w, g_cfg_res_h);
                         break;
+        case D_RSCALE:  snprintf(label, ln, "Render scale"); { int w, h, k = rr_render_scale(); rr_host_render_size(&w, &h);
+                          if (k) snprintf(value, vn, "%dx  (%d x %d)", k, w, h);
+                          else snprintf(value, vn, "%s  (%d x %d)", g_cfg_res_h <= 0 ? "Native" : "Custom", w, h); } break;
         case D_ASPECT:  snprintf(label, ln, "Aspect ratio");   /* widescreen on: the wide picture's shape; off: how the 4:3 picture is shown */
                         snprintf(value, vn, "%s", g_cfg_wide ? (g_cfg_wide_169 ? "16:9" : "Fill the window") : asp[g_cfg_aspect]); break;
         case D_SCALING: snprintf(label, ln, "Scaling"); snprintf(value, vn, "%s", sc[g_cfg_scaling]); break;
@@ -283,6 +294,7 @@ static void row_change(int t, int r, int dir)
             rr_host_res_get(cyc(i, d, n), &w, &h);
             rr_host_set_res(w, h);
             break; }
+        case D_RSCALE: { const int k = rr_render_scale(), n = k ? cyc(k - 1, d, 3) + 1 : d > 0 ? 1 : 3; rr_host_set_res(640 * n, 480 * n); break; }
         case D_ASPECT:  if (g_cfg_wide) rr_host_set_wide_169(!g_cfg_wide_169); else rr_host_set_aspect(cyc(g_cfg_aspect, d, 4)); break;
         case D_SCALING: rr_host_set_scaling(cyc(g_cfg_scaling, d, 3)); break;
         case D_HUD:     { extern int g_eng_hud_edges_on; rr_host_set_hud_edges(!g_eng_hud_edges_on); break; }

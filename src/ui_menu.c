@@ -554,6 +554,20 @@ void ui_draw(SDL_Window *win, bool *quit) {
                 apply_display(); changed = true;
             }
 
+            /* RENDER SCALE: 1x / 2x / 3x the board's 480 lines, set as the resolution (640k x 480k); the width follows the
+             * picture's shape as for any resolution, so the aspect ratio is kept. None lit: another resolution is chosen. */
+            nk_label(ctx, "Render scale", NK_TEXT_LEFT);
+            nk_layout_row_dynamic(ctx, 22, 3);
+            for (int k = 1; k <= 3; k++) {
+                char b[8]; snprintf(b, sizeof b, "%dx", k);
+                const int on = want_w == 640 * k && want_h == 480 * k;
+                if (nk_option_label(ctx, b, on) && !on) {
+                    want_w = 640 * k; want_h = 480 * k;
+                    if (win_mode == 2) apply_display();       /* exclusive: it is the display mode too */
+                    changed = true;
+                }
+            }
+            nk_layout_row_dynamic(ctx, 20, 1);
             nk_label(ctx, "Resolution (render size, scaled to the window)", NK_TEXT_LEFT);
             if (nmodes == 0) build_modes();
             {   int cw, ch; SDL_GetWindowSize(win, &cw, &ch);

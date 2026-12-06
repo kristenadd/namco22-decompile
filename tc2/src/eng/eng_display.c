@@ -213,6 +213,19 @@ void eng_disp_set_res(int w, int h)
     eng_cfg_set("resolution", v);
     if (g_eng_disp.winmode == 2) apply_window();          /* exclusive: it is the display mode too */
 }
+int eng_disp_render_scale(void)
+{
+    const int k = g_eng_disp.res_h / BASE_H;
+    return k >= 1 && k <= 3 && g_eng_disp.res_h == BASE_H * k && g_eng_disp.res_w == BASE_W * k ? k : 0;
+}
+void eng_disp_set_render_scale(int k) { k = k < 1 ? 1 : k > 3 ? 3 : k; eng_disp_set_res(BASE_W * k, BASE_H * k); }
+void eng_disp_render_scale_label(char *out, size_t n)
+{
+    int w, h, k = eng_disp_render_scale();
+    eng_disp_render_size(&w, &h);
+    if (k) snprintf(out, n, "%dx  (%d x %d)", k, w, h);
+    else snprintf(out, n, "%s  (%d x %d)", g_eng_disp.res_h <= 0 ? "Native" : "Custom", w, h);
+}
 void eng_disp_set_hud_edges(int on)
 {
     g_eng_disp.hud_edges = on != 0;

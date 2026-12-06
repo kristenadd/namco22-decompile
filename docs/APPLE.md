@@ -236,6 +236,9 @@ enabled, change, notes), so a page or row upstream adds is in the native menu by
   Nuklear: the native menu steps aside while one is open.
 * **iOS leaves out** Window mode, Window size and Resolution (the game draws at the screen's size) and Exit (an iOS app is
   left with the Home gesture), and says "fill the screen" for "fill the window".
+* **Display > Render scale** (1x / 2x / 3x) is how the render size is chosen there, and on macOS beside Resolution: it
+  sets the resolution to 640k x 480k, and the width follows the picture's shape (4:3, or widescreen's), so the aspect ratio
+  is kept. The picture is then scaled to the screen.
 * **File > Restart on iOS** restarts the game in place (an iOS app cannot exec itself): `ios_prefix.h` routes the games'
   `execv` / `exit` / `SDL_Quit` to `ios_main.m`, which shuts SDL down, puts the program's variables back as they were before
   the game first started (a copy of `__data` / `__bss` / `__common`) and runs its `main()` again. The graphics stack lives
