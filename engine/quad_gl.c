@@ -18,6 +18,7 @@
 #include "geo_hw.h"
 #include "tex_bake.h"
 #include "quad_gl.h"
+#include "eng_stereo.h"           /* Apple Vision Pro: the right eye's shift by depth */
 
 /* glActiveTexture, resolved at run time (the Windows build does not link
  * opengl32, and GL 1.3 entry points need a lookup there anyway). NULL = no
@@ -513,14 +514,25 @@ void eng_draw_end(void)
     qs_reset();
 }
 
+/* STEREO (Apple Vision Pro, eng_stereo.h): in the right eye's pass every vertex moves right by its depth; the left eye's pass
+ * notes the polygons' depths for the near distance. Nothing on other platforms. */
+static inline float stereo_x(const geo_quad *q, int i) { return g_eng_stereo_eye ? eng_stereo_dx(q->rv[i].z) : 0.0f; }
+
 static void draw_quad_one(const geo_quad *q, const eng_draw_cfg *cfg)
 {
+#ifdef NAMCO2X_VISION
+    if (!g_eng_stereo_eye && q->nrv > 0) {
+        int32_t zn = q->rv[0].z;
+        for (int i = 1; i < q->nrv; i++) if (q->rv[i].z < zn) zn = q->rv[i].z;
+        eng_stereo_note_z(zn);
+    }
+#endif
     if (cfg->flat_white) {                 /* coverage probe: flat white, no texture */
         if (q->nrv < 3) return;
         int n = q->nrv > 32 ? 32 : q->nrv;
         for (int i = 0; i < n; i++) {
             qa_rgba[i*4+0] = qa_rgba[i*4+1] = qa_rgba[i*4+2] = qa_rgba[i*4+3] = 1.0f;
-            qa_xy[i*2+0] = q->rv[i].sx16 / 16.0f; qa_xy[i*2+1] = q->rv[i].sy16 / 16.0f;
+            qa_xy[i*2+0] = q->rv[i].sx16 / 16.0f + stereo_x(q, i); qa_xy[i*2+1] = q->rv[i].sy16 / 16.0f;
         }
         bb_emit(n, &(struct bbstate){ .tex_on = 0, .alpha = 0, .blend = 0, .prio = 0, .sc_on = 0 });
         return;
@@ -533,7 +545,7 @@ static void draw_quad_one(const geo_quad *q, const eng_draw_cfg *cfg)
             const float z = (cfg->depth_test && cfg->quad_depth) ? cfg->quad_depth(q) : 0.0f;
             for (int i = 0; i < n; i++) {
                 memcpy(&qa_rgba[i*4], c, sizeof c);
-                qa_xy[i*2+0] = q->rv[i].sx16 / 16.0f; qa_xy[i*2+1] = q->rv[i].sy16 / 16.0f;
+                qa_xy[i*2+0] = q->rv[i].sx16 / 16.0f + stereo_x(q, i); qa_xy[i*2+1] = q->rv[i].sy16 / 16.0f;
                 qa_z[i] = z;
             }
             bb_emit(n, &(struct bbstate){ .tex_on = 0, .alpha = 0, .blend = 0, .prio = 0, .sc_on = 0, .depth = cfg->depth_test ? 1 : 0 });
@@ -696,7 +708,7 @@ static void draw_quad_one(const geo_quad *q, const eng_draw_cfg *cfg)
             if (q->rv[i].bri < g_bri_min) g_bri_min = q->rv[i].bri;
             if (q->rv[i].bri > g_bri_max) g_bri_max = q->rv[i].bri;
         }
-        sv[nsv].x = q->rv[i].sx16 / 16.0f + (float)hdx;
+        sv[nsv].x = q->rv[i].sx16 / 16.0f + (float)hdx + stereo_x(q, i);
         sv[nsv].y = q->rv[i].sy16 / 16.0f;
         sv[nsv].s = tu * iw;
         sv[nsv].t = tv * iw;

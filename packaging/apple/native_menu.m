@@ -29,6 +29,55 @@
 #import <Cocoa/Cocoa.h>
 #endif
 
+/* ---- Apple Vision Pro: a page of its own, "3D" ---------------------------------------------------------------------------
+ * Stereo 3D and its depth are the platform's (packaging/ios/ios_vision.m keeps them), not a game's, so the page is added here,
+ * after the game's own: the calls below stand in for eng_ui_npages / eng_ui_page_at and the slider calls in this file. */
+#if TARGET_OS_VISION
+bool namco_vision_stereo_on(void);
+void namco_vision_stereo_set(bool on);
+int  namco_vision_stereo_depth(void);                  /* 0..100 */
+void namco_vision_stereo_set_depth(int v);
+bool namco_vision_stereo_possible(void);               /* the game draws its 3D on the GPU (not System 23's software picture) */
+static int  v3d_rows(void) { return 2; }
+static bool v3d_enabled(int r) { return r == 0 || namco_vision_stereo_on(); }
+static void v3d_text(int r, char *l, size_t ln, char *v, size_t vn)
+{
+    if (r == 0) { snprintf(l, ln, "Stereo 3D"); snprintf(v, vn, "%s", namco_vision_stereo_on() ? "ON" : "OFF"); }
+    else { snprintf(l, ln, "Depth"); snprintf(v, vn, "%d%%", namco_vision_stereo_depth()); }
+}
+static void v3d_change(int r, int dir)
+{
+    if (r == 0) namco_vision_stereo_set(!namco_vision_stereo_on());
+    else { int d = namco_vision_stereo_depth() + (dir ? dir * 10 : 10); namco_vision_stereo_set_depth(d > 100 ? (dir ? 100 : 0) : d < 0 ? 0 : d); }
+}
+static void v3d_notes(void (*line)(const char *fmt, ...))
+{
+    if (namco_vision_stereo_possible()) {
+        line("The 3D is drawn a second time for the right eye, each polygon moved by its depth, so the scene goes back behind the window. "
+             "The text and the 2D layers stay on the window's surface. Depth is how far apart the eyes' views of distant things are.");
+        line("The menu is shown flat: the 3D comes back when it closes.");
+    } else
+        line("This game draws its picture in software here, so both eyes see the same picture.");
+}
+static const eng_ui_page v3d_page = { .name = "3D", .nrows = v3d_rows, .enabled = v3d_enabled, .text = v3d_text,
+                                      .change = v3d_change, .notes = v3d_notes };
+static int v3d_npages(void) { return eng_ui_npages() + 1; }
+static const eng_ui_page *v3d_page_at(int i) { return i == eng_ui_npages() ? &v3d_page : eng_ui_page_at(i); }
+static bool v3d_notes_text(int p) { return p == eng_ui_npages() || eng_ui_page_notes_text(p); }
+static bool v3d_slider(int p, int r, int *lo, int *hi, int *v)
+{
+    if (p != eng_ui_npages()) return eng_ui_row_slider(p, r, lo, hi, v);
+    if (r != 1) return false;
+    *lo = 0; *hi = 100; *v = namco_vision_stereo_depth(); return true;
+}
+static void v3d_slider_set(int p, int r, int v) { if (p != eng_ui_npages()) eng_ui_row_slider_set(p, r, v); else if (r == 1) namco_vision_stereo_set_depth(v); }
+#define eng_ui_npages v3d_npages
+#define eng_ui_page_at v3d_page_at
+#define eng_ui_page_notes_text v3d_notes_text
+#define eng_ui_row_slider v3d_slider
+#define eng_ui_row_slider_set v3d_slider_set
+#endif
+
 /* ---- what a row is ---------------------------------------------------------------------------------------------- */
 typedef enum { R_ACTION, R_SWITCH, R_SLIDER, R_LIST, R_VALUE } rkind;
 typedef struct { NSString *label, *value, *detail; rkind kind; bool enabled, on, stepped; int lo, hi, v; } rinfo;   /* stepped: Left/Right change it (else Enter) */
@@ -208,6 +257,7 @@ static NSString *page_symbol(NSString *name)
     if ([n containsString:@"record"]) return @"record.circle";
     if ([n containsString:@"debug"]) return @"ladybug.fill";
     if ([n containsString:@"level"] || [n containsString:@"course"]) return @"flag.checkered";
+    if ([n isEqualToString:@"3d"]) return @"cube.transparent.fill";
     return @"slider.horizontal.3";
 }
 static UIColor *page_color(NSString *name)

@@ -7,6 +7,9 @@
 #              simulator (or the one named by SIM="iPad Pro 13-inch (M5)")
 #   --device   for an iPhone / iPad: signed with your Apple ID's team (TEAM=XXXXXXXXXX, from Xcode > Settings > Accounts)
 #   --xcode    write an Xcode project per game instead (build-ios/<game>-xcode/), to sign, run and debug from Xcode
+#   --vision-sim, --vision, --vision-xcode
+#              the same three for Apple Vision Pro (visionOS): a window in the Shared Space, stereo 3D, spatial controllers
+#              (docs/APPLE.md); the simulator is the booted Apple Vision Pro one unless SIM names another
 #   GAME       folder names: raverace (the default), propcycle, tokyowar, ... -- as in packaging/macos/build-macos.sh
 #   IOS_GL=metalangle   (the default) OpenGL ES on Metal (MetalANGLE) under gl4es; downloaded and built the first time
 #                       (a few minutes). IOS_GL=eagl: Apple's deprecated OpenGL ES instead.
@@ -21,7 +24,9 @@ TOP=$PWD
 fail() { printf '\n*** %s\n\n' "$*" >&2; exit 1; }
 MODE=sim; GAMES=()
 for a in "$@"; do
-    case "$a" in --sim) MODE=sim ;; --device) MODE=device ;; --xcode) MODE=xcode ;; -*) fail "unknown option $a" ;; *) GAMES+=("$a") ;; esac
+    case "$a" in --sim) MODE=sim ;; --device) MODE=device ;; --xcode) MODE=xcode ;;
+                 --vision-sim) MODE=sim; VISION=1 ;; --vision) MODE=device; VISION=1 ;; --vision-xcode) MODE=xcode; VISION=1 ;;
+                 -*) fail "unknown option $a" ;; *) GAMES+=("$a") ;; esac
 done
 [ ${#GAMES[@]} -eq 0 ] && GAMES=(raverace)
 for t in xcodebuild cmake python3 curl git; do command -v "$t" >/dev/null || fail "'$t' is missing"; done
@@ -29,6 +34,12 @@ GEN=("-G" "Unix Makefiles"); command -v ninja >/dev/null && GEN=("-G" "Ninja")
 JOBS=${JOBS:-$(( $(sysctl -n hw.memsize) / 2147483648 ))}; [ "$JOBS" -gt "$(sysctl -n hw.ncpu)" ] && JOBS=$(sysctl -n hw.ncpu)
 IOS_MIN=15.0
 case "$MODE" in sim) SDK=iphonesimulator ;; *) SDK=iphoneos ;; esac
+SYSNAME=iOS; MIN_VAR=IPHONEOS_DEPLOYMENT_TARGET
+if [ -n "$VISION" ]; then
+    # visionOS 26: RealityKit's LowLevelTexture and PlayStation VR2 Sense controller tracking (the stereo layer, the light guns)
+    IOS_MIN=26.0; SYSNAME=visionOS; MIN_VAR=XROS_DEPLOYMENT_TARGET
+    case "$MODE" in sim) SDK=xrsimulator ;; *) SDK=xros ;; esac
+fi
 
 # --- SDL2 and gl4es for the SDK ------------------------------------------------------------------------------------
 SDL_VER=2.32.10
@@ -53,11 +64,13 @@ sed -i '' -E 's/^AliasDecl\(void,(gl4es_gl[A-Za-z]+i),\(GLenum array, GLuint ind
     "$DEPS/gl4es/src/gl/directstate.c"
 # SDL 2's UIKit windows, attached to the app's window scene (iOS 27 requires the scene life cycle; see the script)
 python3 packaging/ios/patch_sdl2.py "$DEPS/SDL2-$SDL_VER"
-IOSFLAGS=(-DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=$SDK -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=$IOS_MIN)
-if [ ! -f "$P/lib/libSDL2.a" ] || [ packaging/ios/patch_sdl2.py -nt "$P/lib/libSDL2.a" ]; then
+python3 packaging/ios/patch_sdl2_vision.py "$DEPS/SDL2-$SDL_VER" >/dev/null   # its UIKit video on visionOS too (the original code on iOS)
+IOSFLAGS=(-DCMAKE_SYSTEM_NAME=$SYSNAME -DCMAKE_OSX_SYSROOT=$SDK -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=$IOS_MIN)
+if [ ! -f "$P/lib/libSDL2.a" ] || [ packaging/ios/patch_sdl2.py -nt "$P/lib/libSDL2.a" ] || [ packaging/ios/patch_sdl2_vision.py -nt "$P/lib/libSDL2.a" ]; then
     echo "Building SDL2 for $SDK..."
+    # visionOS has no OpenGL ES of its own: SDL without its GL code there (MetalANGLE is the game's GL, ios_mgl.m)
     cmake -S "$DEPS/SDL2-$SDL_VER" -B "$P-sdl2" "${GEN[@]}" "${IOSFLAGS[@]}" -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=OFF \
-          -DSDL_STATIC=ON -DSDL_TEST=OFF -DCMAKE_INSTALL_PREFIX="$P" >/dev/null
+          -DSDL_STATIC=ON -DSDL_TEST=OFF ${VISION:+-DSDL_OPENGLES=OFF -DSDL_OPENGL=OFF} -DCMAKE_INSTALL_PREFIX="$P" >/dev/null
     cmake --build "$P-sdl2" --target install -j"$JOBS" >/dev/null
 fi
 if [ ! -f "$P/lib/libgl4es.a" ]; then
@@ -80,15 +93,20 @@ if [ "$IOS_GL" = metalangle ]; then
     [ -d "$DEPS/metalangle/third_party/glslang/src/.git" ] || bash "$DEPS/metalangle/ios/xcode/fetchDependencies.sh" >/dev/null
     ( cd "$DEPS/metalangle" && git checkout -q -- src/libANGLE/renderer/metal/TextureMtl.mm )
     python3 packaging/ios/patch_metalangle.py "$DEPS/metalangle" >/dev/null   # uploads without GPU waits (see the script)
-    if [ ! -f "$P/metalangle/Release-$SDK/libMetalANGLE_static.a" ] || [ packaging/ios/patch_metalangle.py -nt "$P/metalangle/Release-$SDK/libMetalANGLE_static.a" ]; then
+    python3 packaging/ios/patch_metalangle_vision.py "$DEPS/metalangle" >/dev/null   # visionOS: its shaders, no EAGL (see the script)
+    if [ ! -f "$P/metalangle/Release-$SDK/libMetalANGLE_static.a" ] || [ packaging/ios/patch_metalangle.py -nt "$P/metalangle/Release-$SDK/libMetalANGLE_static.a" ] \
+       || [ packaging/ios/patch_metalangle_vision.py -nt "$P/metalangle/Release-$SDK/libMetalANGLE_static.a" ]; then
         echo "Building MetalANGLE for $SDK (a few minutes)..."
         xcodebuild -project "$DEPS/metalangle/ios/xcode/OpenGLES.xcodeproj" -target MetalANGLE_static -configuration Release \
-            -sdk $SDK ARCHS=arm64 ONLY_ACTIVE_ARCH=NO IPHONEOS_DEPLOYMENT_TARGET=$IOS_MIN SYMROOT="$P/metalangle" build >"$P-metalangle.log" 2>&1 \
+            -sdk $SDK ARCHS=arm64 ONLY_ACTIVE_ARCH=NO $MIN_VAR=$IOS_MIN ${VISION:+SUPPORTED_PLATFORMS="xros xrsimulator"} \
+            SYMROOT="$P/metalangle" build >"$P-metalangle.log" 2>&1 \
             || fail "MetalANGLE did not build (see $P-metalangle.log)"
     fi
     MGL=(-DIOS_GL=metalangle -DIOS_METALANGLE_SRC="$DEPS/metalangle" -DIOS_METALANGLE_LIB="$P/metalangle/Release-$SDK")
 elif [ "$IOS_GL" != eagl ]; then
     fail "IOS_GL=$IOS_GL: eagl or metalangle"
+elif [ -n "$VISION" ]; then
+    fail "visionOS has no OpenGL ES of its own: IOS_GL=metalangle (the default)"
 fi
 SDL_LDFLAGS=$(PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$P/lib/pkgconfig" pkg-config --static --libs sdl2)
 # SDL's flags name Apple's OpenGLES framework (its EAGL code, unused here): MetalANGLE goes first on the link line, or the
@@ -132,10 +150,11 @@ for G in "${GAMES[@]}"; do
          -DIOS_BUNDLE_ID="io.github.namco2x.$BID${BUNDLE_SUFFIX:+.$BUNDLE_SUFFIX}" -DIOS_ZIPS="${ZIPS// /;}" -DIOS_EXTRA_ZIPS="${EXTRA// /;}"
          -DIOS_ARGS="${ARGS// /;}" -DIOS_TOUCH="$TOUCH" -DIOS_ENV="${ENVV// /;}" -DIOS_VERSION="$VERSION" -DIOS_GL=$IOS_GL -DIOS_ICON="$ICON" "${MGL[@]}")
     if [ "$MODE" = xcode ]; then
-        rm -rf "build-ios/$SHORT-xcode/CMakeCache.txt" "build-ios/$SHORT-xcode/CMakeFiles"
+        XC=build-ios/$SHORT-${VISION:+vision-}xcode
+        rm -rf "$XC/CMakeCache.txt" "$XC/CMakeFiles"
         # the compiler checks build a static library: an app would have to be signed before a team is chosen
-        cmake -B "build-ios/$SHORT-xcode" -G Xcode "${CFG[@]}" -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY ${TEAM:+-DCMAKE_XCODE_ATTRIBUTE_DEVELOPMENT_TEAM=$TEAM} >/dev/null
-        echo "    open build-ios/$SHORT-xcode/namco2x_ios.xcodeproj  (scheme $TGT; set your team under Signing & Capabilities)"
+        cmake -B "$XC" -G Xcode "${CFG[@]}" -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY ${TEAM:+-DCMAKE_XCODE_ATTRIBUTE_DEVELOPMENT_TEAM=$TEAM} >/dev/null
+        echo "    open $XC/namco2x_ios.xcodeproj  (scheme $TGT; set your team under Signing & Capabilities)"
         continue
     fi
     B=build-ios/$SHORT-$SDK
@@ -181,6 +200,10 @@ ENT
     else
         codesign --force --sign - --timestamp=none "$APP" >/dev/null 2>&1 || true
         DEV=${SIM:-booted}
+        if [ -n "$VISION" ] && [ -z "$SIM" ]; then          # the booted Apple Vision Pro, not an iPhone that may be booted too
+            DEV=$(xcrun simctl list devices booted | sed -n '/-- visionOS/,/^--/p' | grep -o '([0-9A-F-]\{36\})' | head -1 | tr -d '()')
+            [ -n "$DEV" ] || DEV=booted
+        fi
         if [ "$DEV" != booted ] || xcrun simctl list devices booted | grep -q Booted; then
             xcrun simctl install "$DEV" "$APP" && echo "    installed on the simulator ($DEV)"
             if [ -z "$NO_LAUNCH" ]; then

@@ -12,6 +12,9 @@
 #define BASE_H 480
 
 eng_display_t g_eng_disp = { 0, 0, 2, 640, 480, 1, 0, 100 };
+#ifdef NAMCO2X_VISION
+int namco_vision_widescreen(void) { return g_eng_disp.wide; }   /* Apple Vision Pro: the window is 16:9 with widescreen on, else 4:3 */
+#endif
 static SDL_Window *win;
 static void (*volume_hook)(int);
 

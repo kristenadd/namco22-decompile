@@ -119,6 +119,9 @@ static void restart_now(void)
     for (int i = 0; i < R->nhooks; i++) R->hooks[i]();
     R->nhooks = 0;
     namco_ios_touch_shutdown();
+#if TARGET_OS_VISION
+    namco_vision_shutdown();
+#endif
     namco_ios_sdl_quit();
     for (int i = 0; i < R->nkeep; i++) memcpy(R->keep[i].save, R->keep[i].at, R->keep[i].size);
     for (int i = 0; i < R->nsec; i++) memcpy(R->sec[i].at, R->sec[i].copy, R->sec[i].size);
@@ -210,7 +213,11 @@ UIWindowScene *namco_sdl_window_scene(void) { return g_scene; }      /* SDL's wi
         @"Tap Import and choose the zip%@ from Files or iCloud Drive. You can also copy them into this app's \"roms\" "
         @"folder in the Files app (On My %@ > %@ > roms).",
         title, zips.count > 1 ? @"s" : @"", [zips componentsJoinedByString:@" and "], zips.count > 1 ? @"s" : @"",
+#if TARGET_OS_VISION
+        @"Apple Vision Pro", title];
+#else
         UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad ? @"iPad" : @"iPhone", title];
+#endif
 
     _status = [UILabel new];
     _status.numberOfLines = 0;

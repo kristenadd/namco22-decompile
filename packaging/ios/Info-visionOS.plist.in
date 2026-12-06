@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- packaging/ios/Info-visionOS.plist.in: the Apple Vision Pro app, filled per game by packaging/ios/CMakeLists.txt.
+     The iOS one (Info.plist.in) without the phone's keys (orientations, full screen, ProMotion), plus the window scene,
+     the spatial controllers and their tracking. -->
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleExecutable</key><string>@IOS_EXECUTABLE@</string>
+  <key>CFBundleIdentifier</key><string>@IOS_BUNDLE_ID@</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleName</key><string>@IOS_NAME@</string>
+  <key>CFBundleDisplayName</key><string>@IOS_NAME@</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>@IOS_VERSION@</string>
+  <key>CFBundleVersion</key><string>@IOS_VERSION@</string>
+  <key>CFBundleSupportedPlatforms</key><array><string>@IOS_PLATFORM@</string></array>
+  <key>MinimumOSVersion</key><string>@IOS_MIN@</string>
+  <key>UIDeviceFamily</key><array><integer>7</integer></array>
+  <key>UIRequiredDeviceCapabilities</key><array><string>arm64</string><string>metal</string></array>
+  <key>UILaunchScreen</key><dict><key>UIColorName</key><string></string></dict>
+  <!-- One window in the Shared Space, resized by its corner; its shape follows the picture: 4:3, or 16:9 with
+       widescreen on (ios_vision.m) -->
+  <key>UIApplicationSceneManifest</key>
+  <dict>
+    <key>UIApplicationSupportsMultipleScenes</key><false/>
+    <key>UIApplicationPreferredDefaultSceneSessionRole</key><string>UIWindowSceneSessionRoleApplication</string>
+    <key>UISceneConfigurations</key>
+    <dict>
+      <key>UIWindowSceneSessionRoleApplication</key>
+      <array><dict>
+        <key>UISceneConfigurationName</key><string>Default</string>
+        <key>UISceneDelegateClassName</key><string>NamcoSceneDelegate</string>
+      </dict></array>
+    </dict>
+  </dict>
+  <key>UIFileSharingEnabled</key><true/>
+  <key>LSSupportsOpeningDocumentsInPlace</key><true/>
+  <!-- game controllers: the usual ones, and PlayStation VR2 Sense controllers (a pad, and light guns pointed at the window) -->
+  <key>GCSupportsControllerUserInteraction</key><true/>
+  <key>GCSupportedGameControllers</key>
+  <array>
+    <dict><key>ProfileName</key><string>ExtendedGamepad</string></dict>
+    <dict><key>ProfileName</key><string>SpatialGamepad</string></dict>
+  </array>
+  <key>GCSupportsGameMode</key><true/>
+  <key>NSAccessoryTrackingUsageDescription</key>
+  <string>@IOS_NAME@ tracks your spatial controllers so you can point them at the window as light guns.</string>
+  <!-- a look and pinch reaches the game and its touch controls as a touch -->
+  <key>UIApplicationSupportsIndirectInputEvents</key><true/>
+  <key>LSApplicationCategoryType</key><string>public.app-category.arcade-games</string>
+  <key>NSLocalNetworkUsageDescription</key><string>Online and LAN play with other copies of the game.</string>
+  <key>NamcoZips</key><array>@IOS_ZIPS_XML@</array>
+  <key>NamcoExtraZips</key><array>@IOS_EXTRA_ZIPS_XML@</array>
+  <key>NamcoArgs</key><array>@IOS_ARGS_XML@</array>
+  <key>NamcoEnv</key><array>@IOS_ENV_XML@</array>
+  <key>NamcoTouchLayout</key><string>@IOS_TOUCH@</string>
+</dict>
+</plist>

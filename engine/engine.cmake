@@ -12,6 +12,7 @@ set(NAMCO22_ENGINE_GL_SRC
     ${NAMCO22_ENGINE_DIR}/tex_bake.c
     ${NAMCO22_ENGINE_DIR}/render_target.c
     ${NAMCO22_ENGINE_DIR}/quad_gl.c
+    ${NAMCO22_ENGINE_DIR}/eng_stereo.c
     ${NAMCO22_ENGINE_DIR}/hud_edges.c
     ${NAMCO22_ENGINE_DIR}/post_gl.c
 )

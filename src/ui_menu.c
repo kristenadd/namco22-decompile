@@ -336,6 +336,9 @@ static int cur_aspect = 1;
 static nk_bool widescreen;
 static int naspect(void) { return NASPECT; }
 float ui_aspect(void) { return widescreen ? -1.0f : aspects[cur_aspect].ar; }
+#ifdef NAMCO2X_VISION
+int namco_vision_widescreen(void) { return widescreen; }      /* Apple Vision Pro: the window is 16:9 with widescreen on, else 4:3 */
+#endif
 /* The size actually rendered. WIDESCREEN puts the chosen resolution into
  * the window's own shape: its HEIGHT is kept and the width follows the
  * window, so 640x480 in a 16:9 window renders 854x480 and fills it with
@@ -404,6 +407,9 @@ void ui_init(SDL_Window *win) {
 
 void ui_shutdown(void) { if (ctx) nk_sdl_shutdown(); ctx = NULL; }
 bool ui_is_open(void) { return menu_open; }
+#ifdef NAMCO2X_VISION
+bool eng_ui_is_open(void) { return menu_open; }             /* packaging/ios/ios_vision.m: the stereo picture waits while it is open */
+#endif
 bool ui_cancel_capture(void) { if (rebinding < 0) return false; rebinding = -1; return true; }   /* Escape while a key is being rebound */
 void ui_toggle(void) {
     menu_open = !menu_open;
@@ -517,6 +523,26 @@ void ui_draw(SDL_Window *win, bool *quit) {
                 if (h != wide_hud_edges) changed = true;
                 g_wide_hud_center = !wide_hud_edges;
             }
+#ifdef NAMCO2X_VISION
+            {   /* Apple Vision Pro: stereo 3D (packaging/ios/ios_vision.m keeps it; the other games have it on the menu's 3D page) */
+                extern bool namco_vision_stereo_on(void); extern void namco_vision_stereo_set(bool on);
+                extern int namco_vision_stereo_depth(void); extern void namco_vision_stereo_set_depth(int v);
+                nk_layout_row_dynamic(ctx, 24, 1);
+                nk_bool st = namco_vision_stereo_on();
+                nk_checkbox_label(ctx, st ? "Stereo 3D: ON" : "Stereo 3D: OFF", &st);
+                if ((bool)st != namco_vision_stereo_on()) namco_vision_stereo_set(st);
+                if (st) {
+                    int d = namco_vision_stereo_depth();
+                    char b[32]; snprintf(b, sizeof b, "Depth  %d%%", d);
+                    nk_layout_row_dynamic(ctx, 20, 1);
+                    nk_label(ctx, b, NK_TEXT_LEFT);
+                    nk_layout_row_dynamic(ctx, 22, 1);
+                    if (nk_slider_int(ctx, 0, &d, 100, 5)) namco_vision_stereo_set_depth(d);
+                }
+                nk_layout_row_dynamic(ctx, 18, 1);
+                nk_label(ctx, "  the 3D shows once the menu is closed", NK_TEXT_LEFT);
+            }
+#endif
 
             nk_layout_row_dynamic(ctx, 20, 1);
             nk_label(ctx, "Window mode", NK_TEXT_LEFT);

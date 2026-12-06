@@ -31,6 +31,13 @@ int namco_ios_execv(const char *path, char *const argv[]);
 void namco_ios_atrestart(void (*fn)(void));          /* a game's thread to stop before it is restarted */
 void namco_ios_sdl_quit(void);
 #define SDL_Quit              namco_ios_sdl_quit         /* SDL's hints outlive it (a restart in place still points at them) */
+#ifdef NAMCO2X_VISION
+/* visionOS: SDL is built without OpenGL (the platform has no OpenGL ES; MetalANGLE is the game's GL, ios_mgl.m), so a window
+ * asked for with SDL_WINDOW_OPENGL is made without it (ios_vision.m) */
+struct SDL_Window;
+struct SDL_Window *namco_vision_create_window(const char *title, int x, int y, int w, int h, unsigned flags);
+#define SDL_CreateWindow      namco_vision_create_window
+#endif
 #define exit(c)               namco_ios_exit(c)
 #define execv(p, a)           namco_ios_execv(p, a)
 #define execvp(p, a)          namco_ios_execv(p, a)

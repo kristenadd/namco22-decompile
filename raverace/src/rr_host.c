@@ -41,6 +41,7 @@
 #include "render_target.h"
 #include "eng_gl.h"
 #include "gl_warn.h"
+#include "eng_stereo.h"
 extern int g_rr_gl;     /* rr_main.c: 1 = the engine's GL renderer, 0 = the software oracle */
 
 /* ---- controllers ----------------------------------------------------------
@@ -200,6 +201,9 @@ void rr_host_set_wide(int on)
     apply_render_size();
 }
 void rr_host_set_fps(int fps) { g_cfg_fps = eng_vsync_rate_valid(fps); char v[8]; snprintf(v, sizeof v, "%d", g_cfg_fps); save_opt("frame_rate", v); }
+#ifdef NAMCO2X_VISION
+int namco_vision_widescreen(void) { return g_cfg_wide; }      /* Apple Vision Pro: the window is 16:9 with widescreen on, else 4:3 */
+#endif
 void rr_host_set_wide_169(int on) { g_cfg_wide_169 = on != 0; save_opt("wide_aspect", g_cfg_wide_169 ? "16:9" : "window"); apply_render_size(); }
 void rr_host_set_aspect(int a) { g_cfg_aspect = a < 0 ? 0 : a > 3 ? 3 : a; save_opt("aspect", aspect_name[g_cfg_aspect]); }
 void rr_host_set_scaling(int sc) { g_cfg_scaling = sc < 0 ? 0 : sc > 2 ? 2 : sc; apply_scaling(); save_opt("scaling", scaling_name[g_cfg_scaling]); }
@@ -550,6 +554,10 @@ static bool pad_pedal(bool gas, int *out)         /* 0..gas_max / brake_max (the
         if (dev[d].gc) {
             int t = SDL_GameControllerGetAxis(dev[d].gc, gas ? SDL_CONTROLLER_AXIS_TRIGGERRIGHT : SDL_CONTROLLER_AXIS_TRIGGERLEFT);
             if (t > 1000) v = (t - 1000) * top / (32767 - 1000);
+#ifdef NAMCO2X_VISION
+            /* Apple Vision Pro: a pad's Start starts the game as the cabinet does, with the gas (the menu is the right stick) */
+            if (gas && SDL_GameControllerGetButton(dev[d].gc, SDL_CONTROLLER_BUTTON_START)) v = top;
+#endif
         } else if (rr_input_axis_device(ax, dev[d].js) && ax->axis >= 0 && ax->axis < SDL_JoystickNumAxes(dev[d].js)) {
             int r = SDL_JoystickGetAxis(dev[d].js, ax->axis);
             double f = rr_input_pedal_value(ax, r);
@@ -660,8 +668,15 @@ static void present_picture(void)
     int ow, oh; out_size(&ow, &oh); (void)ow; (void)oh;
     if (g_rr_gl) {
         int rw = tex_w, rh = tex_h, vw, vh;
+#ifdef NAMCO2X_VISION
+        { int sw, sh;                                /* stereo 3D: the right eye first, into its own target (engine/eng_stereo.h) */
+          if (eng_stereo_right_begin(win, rw, rh, &sw, &sh)) { rr_gl_draw(sw, sh); eng_stereo_right_end(); } }
+#endif
         rt_begin(win, rw, rh, &vw, &vh);
         rr_gl_draw(vw, vh);
+#ifdef NAMCO2X_VISION
+        eng_stereo_submit(vw, vh);                   /* the left eye is the frame just drawn */
+#endif
         if (shot_pending) {
             shot_pending = false;
             mkdir(shot_dir, 0755);
@@ -747,7 +762,10 @@ bool rr_host_frame(void)
         if (rr_ui_chat_event(&e)) continue;
         if (rr_ui_is_open()) { rr_ui_event(&e); if (!rr_ui_is_open()) fprintf(stderr, "[HOST] menu closed\n"); continue; }
         if (pressed(&e, RR_QUIT) ||
-            (e.type == SDL_CONTROLLERBUTTONDOWN && (e.cbutton.button == SDL_CONTROLLER_BUTTON_START ||
+            (e.type == SDL_CONTROLLERBUTTONDOWN && (
+#ifndef NAMCO2X_VISION                                  /* Apple Vision Pro: Start is the cabinet's start, the gas (pad_pedal) */
+                                                    e.cbutton.button == SDL_CONTROLLER_BUTTON_START ||
+#endif
                                                     e.cbutton.button == SDL_CONTROLLER_BUTTON_RIGHTSTICK))) {
             rr_ui_set_open(true); fprintf(stderr, "[HOST] menu open\n"); continue;
         }

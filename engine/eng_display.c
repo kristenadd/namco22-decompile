@@ -11,6 +11,9 @@
 #define BASE_H 480
 
 eng_display_t g_eng_disp = { 0, 0, 2, 640, 480, 1, 0, 100 };
+#ifdef NAMCO2X_VISION
+int namco_vision_widescreen(void) { return g_eng_disp.wide; }   /* Apple Vision Pro: the window is 16:9 with widescreen on, else 4:3 */
+#endif
 bool g_eng_disp_adjust;
 int g_eng_disp_native_default;   /* a game whose board is not 640x480 (Cyber Sled: 496x480) sets it: no saved resolution = native */
 int g_eng_disp_fps_default = ENG_VSYNC_DEFAULT;   /* Display > Frame rate with nothing saved: Auto, unless the game asks otherwise */

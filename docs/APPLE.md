@@ -1,4 +1,4 @@
-# macOS and iOS
+# macOS, iOS and visionOS
 
 The games build natively for Apple platforms with Apple's own compiler (clang, from Xcode). The game code is the same
 as on Windows and Linux; what differs is the packaging and, on iOS, a thin layer between the games and the system.
@@ -129,6 +129,89 @@ and touching the screen brings them back. `NAMCO_TOUCH_TRACE=1` logs what they s
 The System 23 games (Time Crisis 2, Crisis Zone, Angler King, Motocross Go!) draw with their software back end on
 iOS: the GPU renderer (`tc2/src/tc2_gl.c`) needs GLSL 1.30, which OpenGL ES 2 through gl4es does not have, so it is
 compiled as a stub there and the window shows `tc2_render.c`'s picture, as on a PC without GLSL 1.30.
+
+## Apple Vision Pro (visionOS)
+
+Each game is also an Apple Vision Pro app: the iOS app (everything in the iOS section applies -- ROM import, the native
+menu, MetalANGLE under gl4es) built for visionOS, with what the headset adds (`packaging/ios/ios_vision.m`,
+`packaging/ios/vision_stereo.swift`). Needs Xcode with the visionOS SDK and its Simulator.
+
+```bash
+packaging/ios/build-ios.sh --vision-sim raverace
+```
+
+builds Rave Racer for the visionOS Simulator and installs it on the booted Apple Vision Pro simulator. `--vision` (with
+`TEAM=XXXXXXXXXX`) builds for a headset, `--vision-xcode` writes an Xcode project (`build-ios/<game>-vision-xcode/`), as
+`--device` and `--xcode` do for iOS. visionOS 26 or newer.
+
+* **A window in the Shared Space.** It is 4:3, or 16:9 while the game's Widescreen is on, and changes shape (keeping its
+  size) when Widescreen is switched. Dragging its corner resizes it in that shape only. The game's own widescreen
+  setting decides: `namco_vision_widescreen()`, from each family's settings (`engine/eng_display.c`,
+  `tc2/src/eng/eng_display.c`, `raverace/src/rr_host.c`, Prop Cycle's `src/ui_menu.c`).
+* **Stereo 3D** (the menu's **3D** page: Stereo 3D on / off and Depth; Prop Cycle: Display > Stereo 3D; off by default).
+  The frame is drawn a second time for the right eye, every 3D vertex moved right by its depth
+  (`engine/eng_stereo.c`, asked by the shared rasteriser `engine/quad_gl.c`): a vertex at the scene's near distance
+  stays on the window's surface and a distant one moves by the full separation, so the scene goes back behind the
+  window and nothing comes out of it. The near distance is measured from the frames (the nearest 3 % of polygons,
+  smoothed), since each board's depth units differ. The 2D layers (HUD, text) stay on the surface. The left eye is the
+  ordinary frame, so screenshots and the light gun are unchanged. Both eyes are copied side by side into a Metal texture
+  that MetalANGLE shares (an EGL image of it, two framebuffer blits on the GPU), and a RealityKit plane over the window
+  shows each eye its half (`packaging/ios/StereoMaterial.usda`). Depth 100 % is a separation of 7 % of the picture's
+  height at infinity; the default is 50 %. The menu is shown flat: the 3D comes back when it closes. It costs a second
+  draw of the frame. The System 23 games (Time Crisis 2, Crisis Zone, Angler King, Motocross Go!) draw a software picture
+  on Apple's mobile systems, so both eyes see the same picture there. After Keisho's visionOS port.
+* **Controllers reach the game.** visionOS turns a controller's buttons into pinches at whatever is looked at unless the
+  view says the app reads controllers itself: `ios_vision.m` adds a `GCEventInteraction` (gamepad events) to the game's
+  view, as SDL 3 does. Without it presses got through only now and then and sticks and triggers did nothing, for game
+  controllers and spatial controllers alike (seen on the headset).
+* **Controllers.** Game controllers (MFi, Xbox, PlayStation) work as on iOS: each game's own pad bindings, except that in
+  the Ridge Racer runtime's games (Rave Racer, Ace Driver, Victory Lap, Ridge Racer 1 and 2, Cyber Commando) Start is the
+  cabinet's start, the gas, and the menu is the right stick pressed (elsewhere Start opens their menu). **Spatial
+  controllers** (PlayStation VR2 Sense) play through the game's iOS touch layout (`ios_touch.m`
+  `namco_ios_touch_spatial`), so each game gets the controls its touch screen gives it: Create is COIN, Options the
+  game's START (a driving game whose cabinet has none presses the gas, as its cabinet starts), either stick pressed the
+  MENU. Driving: the left stick steers, the right / left triggers are gas / brake, the right / left grips shift up /
+  down, Triangle the view. Stick games: the left stick is the stick (Cyber Sled: a stick a lever), the right trigger or
+  Cross the big button, the left trigger or Circle the one beside it, the grips the two pills, Triangle the view. SDL
+  leaves them alone (`patch_sdl2.py`) so nothing reads them twice. They are read through `physicalInputProfile` (as the
+  Battle Pod port does). A Sense controller names its parts the same on both hands -- "Button A", "Button B", "Button
+  Menu", "Grip", "Trigger", "Thumbstick", "Thumbstick Button" -- so the hand comes from its name ("... (L)" / "(R)"):
+  the left's A / B are Square / Triangle and its Menu is Create, the right's A / B are Cross / Circle and its Menu is
+  Options. `NAMCO_SPATIAL_CHECK=1` (or a file `spatial_check` in the app's Documents) asks for each control in turn and
+  logs what it reports (`Documents/spatial_inputs.txt`). There are no touch controls on visionOS; a look and pinch
+  reaches the game as a tap (the light guns' shot, the menus).
+* **Point and shoot.** In the light-gun games (Time Crisis, Time Crisis 2, Crisis Zone, Angler King) a spatial
+  controller pointed at the window is the gun: its trigger shoots where it points, pointing away from the window and
+  shooting reloads, and either grip takes cover -- the pedal let go, a reload (out of cover the pedal is held for
+  you). Angler King: the other hand's trigger or Cross reels, Triangle / Square select up / down. A crosshair is shown where it
+  points (drawn by RealityKit just in front of the window, so it shows with and without stereo). The right controller is
+  the gun when both point at the window. Its aim is tracked with RealityKit's accessory anchors (the first time, the
+  system asks for permission); the ray is tipped down 22 degrees, as Keisho measured for the Sense controller's grip.
+* **Tests.** `NAMCO_STEREO_SHOW=right` turns stereo on and puts the right eye on the flat window (the Simulator draws one
+  view, the left eye); `NAMCO_STEREO_DUMP=<n>` writes both eyes of the n-th stereo frame into the app's folder
+  (`stereo_left.ppm`, `stereo_right.ppm`). Pass them to the Simulator as `SIMCTL_CHILD_NAMCO_STEREO_SHOW=right`.
+
+**What visionOS needed below the games.** visionOS has no OpenGL ES and no `UIScreen`:
+
+* MetalANGLE (`patch_metalangle_vision.py`): its internal Metal shaders compiled for visionOS and added to its table of
+  precompiled ones, its unused OpenGL ES (EAGL) back end left out, and MGLKit's UIKit code enabled for visionOS.
+* SDL 2 (`patch_sdl2_vision.py`): SDL 2.32 does not build for visionOS. Its UIKit video code gets a stand-in for
+  `UIScreen` (one display the size of the app's window scene) and stand-ins for the status bar calls; on iOS every
+  change is the original code. HIDAPI's Apple back end is built for visionOS too (the virtual pads need it). SDL is
+  built without OpenGL there, and the games' `SDL_WINDOW_OPENGL` is dropped (`ios_prefix.h`): MetalANGLE is the GL.
+
+### Status
+
+| Game | visionOS |
+|---|---|
+| Rave Racer | runs in the visionOS Simulator (attract mode at 59.9 fps, 4:3 window; stereo checked from both eyes of one frame: distant scenery 17 px apart at 50 %, the near road 0) |
+| Prop Cycle | runs in the visionOS Simulator (stereo: the scenery 56 px apart at its 2218 px render, the same 16 board pixels; the HUD 0) |
+| Time Crisis | runs in the visionOS Simulator (attract mode, 4:3 window, no touch controls) |
+| Air Combat | runs in the visionOS Simulator (attract mode, 4:3 window) |
+| the rest | built for the visionOS Simulator, not yet run |
+
+Not yet tried on a headset: the stereo picture in both eyes, spatial controllers, and point and shoot need a Vision Pro
+(the Simulator has neither a second eye nor spatial controllers).
 
 ## The menus: native on macOS and iOS
 

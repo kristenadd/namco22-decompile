@@ -23,6 +23,7 @@ double g_perf_game, g_perf_render;
 #include "ui_menu.h"
 #include "eng_pad.h"
 #include "render_target.h"
+#include "eng_stereo.h"
 #include "rom_zip.h"
 #include <signal.h>
 #ifdef _WIN32
@@ -1757,6 +1758,29 @@ int main(int argc, char* argv[]) {
             renderer2d_composite();
         }
 
+#ifdef NAMCO2X_VISION
+        /* STEREO 3D (Apple Vision Pro, engine/eng_stereo.h): the same frame again for the right eye, into its own target, with
+         * every polygon moved by its depth; the frame above is the left eye. */
+        if (!headless) {
+            int rw, rh, sw = 0, sh = 0;
+            ui_render_res(&rw, &rh);
+            GLint vp[4]; glGetIntegerv(GL_VIEWPORT, vp);
+            const bool st = eng_stereo_right_begin(window, rw, rh, &sw, &sh);
+            if (st) {
+                glDisable(GL_SCISSOR_TEST);
+                glViewport(0, 0, sw, sh); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+                glViewport(vp[0], vp[1], vp[2], vp[3]);
+                if (getenv("PROPCYCL_NO_3D") == NULL) renderer3d_render_frame();
+                if (!fd_mode) {
+                    if (getenv("PROPCYCL_NO_2D") == NULL) renderer2d_draw_tilemap();
+                    renderer2d_composite();
+                }
+                eng_stereo_right_end();
+                glViewport(vp[0], vp[1], vp[2], vp[3]);
+            }
+            eng_stereo_submit(sw, sh);
+        }
+#endif
         /* the frame is finished: scale it from the render target into the window */
         if (!headless) rt_end(window, ui_aspect() == 0.0f);
 

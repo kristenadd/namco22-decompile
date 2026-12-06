@@ -109,6 +109,7 @@ static float trig[2];                                 /* LEFT, RIGHT: 0..1 from 
 static float stick_ax[SDL_CONTROLLER_AXIS_MAX];       /* from the stick / steering, -1..1 (triggers 0..1) */
 static int cover_held, cover_on;                      /* gun layouts: the pedal, released while COVER is held */
 static int hidden;                                    /* a real controller is in use */
+static int spatial_on;                                /* Apple Vision Pro: spatial controllers play through the layout */
 /* the game's menu (packaging/apple/native_menu.m): is its Test switch on, and press its Service button (false: it has no press
  * row -- Cyber Sled -- so the pad's LB, its Service binding, is pressed instead) */
 static bool (*g_test_on)(void), (*g_service)(void);
@@ -138,7 +139,7 @@ static void push_state(void)
     }
     for (int b = 0; b < SDL_CONTROLLER_BUTTON_MAX; b++) {
         int on = btn_count[b] > 0;
-        if (b == SDL_CONTROLLER_BUTTON_B && cover_on && !hidden) on = on || !cover_held;
+        if (b == SDL_CONTROLLER_BUTTON_B && cover_on && (!hidden || spatial_on)) on = on || !cover_held;
         SDL_JoystickSetVirtualButton(vjs, b, on ? SDL_PRESSED : SDL_RELEASED);
     }
     for (int a = 0; a < SDL_CONTROLLER_AXIS_MAX; a++) {
@@ -176,6 +177,74 @@ static void apply(out_t o, int down)
         break;
     default: break;
     }
+    push_state();
+}
+
+/* ---- Apple Vision Pro: the spatial controllers through the same layout ---------------------------------------------------
+ * Each game gets the controls its touch layout gives it (ios_vision.m reads the two hands): Create is COIN, Options the game's
+ * START (a driving game without one: the gas, as its cabinet starts), either stick's click the MENU.
+ *   driving: the left stick steers, right trigger gas, left trigger brake, right / left grip shift up / down, Triangle view
+ *   stick:   the left stick is the stick (Cyber Sled's two levers: both sticks), right trigger / Cross the big button,
+ *            left trigger / Circle the one beside it, right / left grip the two pills, Triangle view
+ *   gun:     the gun's trigger shoots (SDL's mouse, ios_vision.m) and its grip takes cover (the pedal let go: a reload);
+ *            Angler King: the other hand's trigger or Cross reels, Triangle / Square select up / down */
+void namco_ios_touch_spatial(const namco_spatial_t *s)
+{
+    if (!vjs || !s) return;
+    enum { NSLOT = 12 };
+    static bool prev_on[NSLOT];
+    out_t o[NSLOT]; bool on[NSLOT]; int n = 0;
+#define SLOT(out, cond) do { o[n] = (out); on[n] = s->present && (cond); n++; } while (0)
+    for (int a = 0; a < SDL_CONTROLLER_AXIS_MAX; a++) stick_ax[a] = 0;
+    /* a trigger axis follows the hand's trigger; a button is pressed past a third of its travel */
+#define ANALOG(out, v) do { if ((out).kind == O_AXIS) { if (s->present) stick_ax[(out).code] = fmaxf(stick_ax[(out).code], (v)); SLOT(NOTHING, false); } \
+                            else SLOT((out), (v) > 0.33f); } while (0)
+    const out_t start = L->start.kind != O_NONE ? L->start : L->top_start.kind != O_NONE ? L->top_start :
+                        L->family == FAM_DRIVE ? L->gas : L->coin;        /* a gun game without one: the coin */
+    SLOT(L->coin, s->create);
+    SLOT(start, s->options);
+    /* the menu: the layout's, but never the pad's Start, which is the game's start on Apple Vision Pro (rr_host.c) */
+    const out_t menu = L->menu.kind == O_BTN && L->menu.code == SDL_CONTROLLER_BUTTON_START ? BTN(RIGHTSTICK) : L->menu;
+    SLOT(menu, s->l3 || s->r3);
+    switch (L->family) {
+    case FAM_DRIVE:
+        if (s->present) stick_ax[SDL_CONTROLLER_AXIS_LEFTX] = s->lx;
+        ANALOG(L->gas, s->rt);
+        ANALOG(L->brake, s->lt);
+        SLOT(L->shift_up, s->rgrip);
+        SLOT(L->shift_down, s->lgrip);
+        SLOT(L->view, s->triangle);
+        break;
+    case FAM_STICK:
+        if (s->present) switch (L->stick) {
+        case S_LEFT: stick_ax[SDL_CONTROLLER_AXIS_LEFTX] = s->lx; stick_ax[SDL_CONTROLLER_AXIS_LEFTY] = -s->ly; break;
+        case S_TANK:                                       /* the wheel, and the forward / backward pedals (as the touch stick) */
+            stick_ax[SDL_CONTROLLER_AXIS_LEFTX] = s->lx;
+            stick_ax[SDL_CONTROLLER_AXIS_TRIGGERRIGHT] = fmaxf(s->ly, 0);
+            stick_ax[SDL_CONTROLLER_AXIS_TRIGGERLEFT] = fmaxf(-s->ly, 0);
+            break;
+        case S_TWIN: stick_ax[SDL_CONTROLLER_AXIS_LEFTY] = -s->ly; stick_ax[SDL_CONTROLLER_AXIS_RIGHTY] = -s->ry; break;   /* a lever a hand */
+        }
+        ANALOG(L->primary, s->rt);
+        SLOT(L->primary, s->cross);
+        ANALOG(L->second, s->lt);
+        SLOT(L->second, s->circle);
+        SLOT(L->pill1, s->rgrip);
+        SLOT(L->pill2, s->lgrip);
+        SLOT(L->top_view, s->triangle);
+        break;
+    case FAM_GUN:
+        cover_held = s->present && s->cover;
+        if (L->big.kind != O_COVER) SLOT(L->big, s->lt > 0.33f || s->rt > 0.33f || s->cross || s->circle);
+        SLOT(L->pill1, s->triangle);
+        SLOT(L->pill2, s->square);
+        break;
+    }
+#undef ANALOG
+#undef SLOT
+    spatial_on = s->present;
+    for (int i = 0; i < n; i++)
+        if (on[i] != prev_on[i]) { prev_on[i] = on[i]; apply(o[i], on[i]); }
     push_state();
 }
 
@@ -308,7 +377,9 @@ static const float kAlphaIdle = 0.9f, kAlphaPlaying = 0.35f;
     float _alpha;
     double _playingSince, _idleSince;
     CADisplayLink *_link;
+#if !TARGET_OS_VISION                                  /* (no haptics on Apple Vision Pro) */
     UIImpactFeedbackGenerator *_light, *_medium;
+#endif
 }
 
 - (int)add:(out_t)o label:(const char *)label art:(int)art tint:(UIColor *)tint round:(int)round slides:(int)slides
@@ -389,9 +460,11 @@ static const float kAlphaIdle = 0.9f, kAlphaPlaying = 0.35f;
     _c[_service].hidden = 1; _c[_service].view.hidden = YES;
     for (int i = 0; i < _n; i++) [self show:i];
 
+#if !TARGET_OS_VISION
     _light = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
     _medium = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium];
     [_light prepare]; [_medium prepare];
+#endif
     _link = [CADisplayLink displayLinkWithTarget:self selector:@selector(tick:)];
     _link.preferredFrameRateRange = CAFrameRateRangeMake(30, 60, 60);
     [_link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
@@ -551,7 +624,9 @@ static const float kAlphaIdle = 0.9f, kAlphaPlaying = 0.35f;
     if (c->held < 0) c->held = 0;
     if (c->held != (down ? 1 : 0)) return;               /* another finger still holds it, or it was already held */
     [self show:i];
+#if !TARGET_OS_VISION
     if (down) { UIImpactFeedbackGenerator *g = (i == _gas || i == _brake) ? _light : _medium; [g impactOccurred]; [g prepare]; }
+#endif
     apply(c->out, down);
 }
 
@@ -771,7 +846,9 @@ static int SDLCALL filter(void *ud, SDL_Event *e)
     (void)ud;
     switch (e->type) {
     case SDL_FINGERDOWN:                                   /* the overlay is hidden (a controller was used): a touch brings it back */
+#if !TARGET_OS_VISION                                      /* (on visionOS it never shows) */
         if (hidden) set_hidden(0);
+#endif
         return 1;
     case SDL_CONTROLLERBUTTONDOWN:                         /* a real controller in use: get the overlay out of the way */
         if (vjs && e->cbutton.which != SDL_JoystickInstanceID(vjs)) set_hidden(1);
@@ -811,6 +888,12 @@ void namco_ios_touch_attach(SDL_Window *win)
     SDL_SysWMinfo info; SDL_VERSION(&info.version);
     UIView *host = nil;
     if (SDL_GetWindowWMInfo(win, &info)) host = info.info.uikit.window.rootViewController.view;
+#if TARGET_OS_VISION
+    /* Apple Vision Pro: no touch controls on the window -- a game controller or spatial controllers play (ios_vision.m); a
+     * look and pinch still reaches the game as a tap (the light guns' shot, the menus) */
+    hidden = 1;
+    host = nil;
+#endif
     if (host) {
         g_view = [[NamcoTouchView alloc] initWithFrame:host.bounds];
         [host addSubview:g_view];

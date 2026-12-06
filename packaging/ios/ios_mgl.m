@@ -55,8 +55,12 @@ static void fit_layer(void)
     UIView *v = sdl_view(gl_win);
     if (!v || !layer) return;
     /* the screen's pixels: SDL's view is no GL view, so its own contentScaleFactor can still be 1 */
+#if TARGET_OS_VISION
+    const CGFloat scale = v.traitCollection.displayScale > 0 ? v.traitCollection.displayScale : 2.0;   /* visionOS has no UIScreen */
+#else
     UIScreen *scr = v.window.windowScene.screen ?: UIScreen.mainScreen;
     const CGFloat scale = scr.nativeScale;
+#endif
     if (!CGRectEqualToRect(layer.frame, v.bounds) || layer.contentsScale != scale) {
         [CATransaction begin];
         [CATransaction setDisableActions:YES];
@@ -130,6 +134,9 @@ void namco_ios_gl_swap_window(SDL_Window *win)
     gl4es_post_swap();
     namco_ios_after_swap();
     fit_layer();
+#if TARGET_OS_VISION
+    namco_vision_frame(gl_win);
+#endif
 }
 
 void *namco_ios_gl_get_proc_address(const char *name)

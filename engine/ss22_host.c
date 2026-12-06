@@ -29,6 +29,7 @@
 #include "ss22_host.h"
 #include "eng_ffb.h"
 #include "gl_warn.h"
+#include "eng_stereo.h"
 
 
 static const ss22_host_game *game;
@@ -146,10 +147,17 @@ static void present(void)
 {
     int rw, rh, vw, vh;
     eng_disp_render_size(&rw, &rh);
+#ifdef NAMCO2X_VISION
+    { int sw, sh;                                    /* stereo 3D: the right eye first, into its own target (eng_stereo.h) */
+      if (eng_stereo_right_begin(win, rw, rh, &sw, &sh)) { ss22_draw(sw, sh); picture_adjust(sw, sh); eng_stereo_right_end(); } }
+#endif
     rt_begin(win, rw, rh, &vw, &vh);
     struct timespec d0, d1; clock_gettime(CLOCK_MONOTONIC, &d0);
     ss22_draw(vw, vh);
     picture_adjust(vw, vh);
+#ifdef NAMCO2X_VISION
+    eng_stereo_submit(vw, vh);                       /* the left eye is the frame just drawn */
+#endif
     clock_gettime(CLOCK_MONOTONIC, &d1);
     { static int on = -1; if (on < 0) on = getenv("ENG_FTIME") != NULL;
       double ms = (d1.tv_sec - d0.tv_sec) * 1e3 + (d1.tv_nsec - d0.tv_nsec) * 1e-6;
