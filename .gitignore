@@ -163,3 +163,4 @@ __pycache__/
 /build-ios/
 /apple-release/
 /build-icons/
+.DS_Store
